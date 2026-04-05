@@ -1,0 +1,378 @@
+presets:
+  beauty_salon:
+    business:
+      name: "Bloom Studio"
+      description: "Салон красоты в центре города"
+      staff_label: "мастер"
+      address: "ул. Пример, 10"
+      phone: "+7 900 000-00-01"
+      instagram: "@bloom_studio"
+      working_hours:
+        mon: "09:00-21:00"
+        tue: "09:00-21:00"
+        wed: "09:00-21:00"
+        thu: "09:00-21:00"
+        fri: "09:00-21:00"
+        sat: "10:00-19:00"
+        sun: null
+    staff:
+      - id: "anna"
+        name: "Анна"
+        specializations: ["Стрижки", "Окрашивание"]
+        schedule: {mon: "10:00-18:00", tue: "10:00-18:00", wed: null, thu: "10:00-18:00", fri: "10:00-18:00", sat: "10:00-16:00", sun: null}
+    services:
+      - {id: "women_haircut", name: "Женская стрижка", duration_min: 60, price: 2500, category: "Стрижки"}
+      - {id: "coloring", name: "Окрашивание", duration_min: 120, price: 5000, category: "Окрашивание"}
+    faq:
+      - {q: "Можно перенести запись?", a: "Да, перенос доступен не позднее чем за 2 часа до визита."}
+
+  barbershop:
+    business:
+      name: "Old School Barbers"
+      description: "Барбершоп с онлайн-записью"
+      staff_label: "барбер"
+      address: "ул. Пример, 11"
+      phone: "+7 900 000-00-02"
+      instagram: "@oldschool_barbers"
+      working_hours:
+        mon: "10:00-22:00"
+        tue: "10:00-22:00"
+        wed: "10:00-22:00"
+        thu: "10:00-22:00"
+        fri: "10:00-22:00"
+        sat: "10:00-22:00"
+        sun: "11:00-20:00"
+    staff:
+      - id: "denis"
+        name: "Денис"
+        specializations: ["Стрижки", "Бритье"]
+        schedule: {mon: "10:00-18:00", tue: "10:00-18:00", wed: "12:00-20:00", thu: "10:00-18:00", fri: "12:00-20:00", sat: "11:00-18:00", sun: null}
+    services:
+      - {id: "haircut_men", name: "Мужская стрижка", duration_min: 45, price: 1800, category: "Стрижки"}
+      - {id: "beard_trim", name: "Оформление бороды", duration_min: 30, price: 1200, category: "Борода"}
+    faq:
+      - {q: "Есть ли комплекс?", a: "Да, стрижка + борода со скидкой."}
+
+  dental_clinic:
+    business:
+      name: "Smile Care"
+      description: "Стоматология по предварительной записи"
+      staff_label: "врач"
+      address: "пр-т Пример, 5"
+      phone: "+7 900 000-00-03"
+      instagram: ""
+      working_hours:
+        mon: "09:00-20:00"
+        tue: "09:00-20:00"
+        wed: "09:00-20:00"
+        thu: "09:00-20:00"
+        fri: "09:00-20:00"
+        sat: "10:00-16:00"
+        sun: null
+    staff:
+      - id: "dr_ivanov"
+        name: "Иванов И.И."
+        specializations: ["Терапия", "Профгигиена"]
+        schedule: {mon: "09:00-17:00", tue: "09:00-17:00", wed: "11:00-19:00", thu: "09:00-17:00", fri: "11:00-19:00", sat: "10:00-14:00", sun: null}
+    services:
+      - {id: "consult", name: "Первичная консультация", duration_min: 30, price: 1500, category: "Консультации"}
+      - {id: "cleaning", name: "Профгигиена", duration_min: 60, price: 4500, category: "Профилактика"}
+    faq:
+      - {q: "Нужны документы?", a: "Да, возьмите паспорт и полис (при наличии)."}
+
+  massage_center:
+    business:
+      name: "Balance Massage"
+      description: "Массажный центр"
+      staff_label: "терапевт"
+      address: "ул. Пример, 16"
+      phone: "+7 900 000-00-04"
+      instagram: "@balance_massage"
+      working_hours:
+        mon: "10:00-21:00"
+        tue: "10:00-21:00"
+        wed: "10:00-21:00"
+        thu: "10:00-21:00"
+        fri: "10:00-21:00"
+        sat: "10:00-19:00"
+        sun: "10:00-19:00"
+    staff:
+      - id: "olga"
+        name: "Ольга"
+        specializations: ["Классический массаж", "Лимфодренаж"]
+        schedule: {mon: "10:00-18:00", tue: "12:00-20:00", wed: "10:00-18:00", thu: "12:00-20:00", fri: "10:00-18:00", sat: "10:00-16:00", sun: null}
+    services:
+      - {id: "classic_60", name: "Классический массаж (60 мин)", duration_min: 60, price: 2800, category: "Массаж"}
+      - {id: "lymph_60", name: "Лимфодренаж (60 мин)", duration_min: 60, price: 3200, category: "Массаж"}
+    faq:
+      - {q: "Есть противопоказания?", a: "Да, перед сеансом сообщите о хронических заболеваниях."}
+
+  psychotherapy:
+    business:
+      name: "Mind Room"
+      description: "Психологические консультации"
+      staff_label: "психолог"
+      address: "ул. Пример, 22"
+      phone: "+7 900 000-00-05"
+      instagram: ""
+      working_hours:
+        mon: "10:00-20:00"
+        tue: "10:00-20:00"
+        wed: "10:00-20:00"
+        thu: "10:00-20:00"
+        fri: "10:00-20:00"
+        sat: "10:00-16:00"
+        sun: null
+    staff:
+      - id: "ps_alex"
+        name: "Алексей"
+        specializations: ["Индивидуальная терапия", "Семейная консультация"]
+        schedule: {mon: "11:00-19:00", tue: "11:00-19:00", wed: null, thu: "11:00-19:00", fri: "11:00-19:00", sat: "11:00-15:00", sun: null}
+    services:
+      - {id: "indiv_50", name: "Индивидуальная консультация (50 мин)", duration_min: 50, price: 4000, category: "Консультации"}
+      - {id: "family_80", name: "Семейная консультация (80 мин)", duration_min: 80, price: 6000, category: "Консультации"}
+    faq:
+      - {q: "Можно онлайн?", a: "Да, доступен онлайн-формат по предварительной договоренности."}
+
+  tutoring:
+    business:
+      name: "Pro Tutor"
+      description: "Подготовка к экзаменам и индивидуальные занятия"
+      staff_label: "преподаватель"
+      address: "Онлайн / офлайн"
+      phone: "+7 900 000-00-06"
+      instagram: "@pro_tutor"
+      working_hours:
+        mon: "09:00-21:00"
+        tue: "09:00-21:00"
+        wed: "09:00-21:00"
+        thu: "09:00-21:00"
+        fri: "09:00-21:00"
+        sat: "10:00-18:00"
+        sun: "10:00-18:00"
+    staff:
+      - id: "math_teacher"
+        name: "Марина"
+        specializations: ["Математика", "ЕГЭ"]
+        schedule: {mon: "15:00-21:00", tue: "15:00-21:00", wed: "15:00-21:00", thu: "15:00-21:00", fri: "15:00-21:00", sat: "10:00-16:00", sun: null}
+    services:
+      - {id: "lesson_60", name: "Индивидуальный урок (60 мин)", duration_min: 60, price: 2000, category: "Обучение"}
+      - {id: "trial_30", name: "Диагностика уровня (30 мин)", duration_min: 30, price: 1000, category: "Обучение"}
+    faq:
+      - {q: "Есть абонементы?", a: "Да, при оплате 8 занятий действует скидка."}
+
+  consulting:
+    business:
+      name: "Biz Expert"
+      description: "Бизнес и карьерные консультации"
+      staff_label: "консультант"
+      address: "Онлайн"
+      phone: "+7 900 000-00-07"
+      instagram: ""
+      working_hours:
+        mon: "10:00-19:00"
+        tue: "10:00-19:00"
+        wed: "10:00-19:00"
+        thu: "10:00-19:00"
+        fri: "10:00-19:00"
+        sat: null
+        sun: null
+    staff:
+      - id: "lead_consultant"
+        name: "Егор"
+        specializations: ["Стратегия", "Карьера"]
+        schedule: {mon: "10:00-18:00", tue: "10:00-18:00", wed: "10:00-18:00", thu: "10:00-18:00", fri: "10:00-18:00", sat: null, sun: null}
+    services:
+      - {id: "career_60", name: "Карьерная консультация (60 мин)", duration_min: 60, price: 7000, category: "Консультации"}
+      - {id: "strategy_90", name: "Стратегическая сессия (90 мин)", duration_min: 90, price: 12000, category: "Консультации"}
+    faq:
+      - {q: "Вы работаете с юрлицами?", a: "Да, доступны счета и договор."}
+
+  auto_service_basic:
+    business:
+      name: "Auto Point"
+      description: "Базовая онлайн-запись в автосервис"
+      staff_label: "механик"
+      booking_mode: "exclusive"
+      address: "ул. Пример, 31"
+      phone: "+7 900 000-00-08"
+      instagram: "@auto_point"
+      working_hours:
+        mon: "09:00-20:00"
+        tue: "09:00-20:00"
+        wed: "09:00-20:00"
+        thu: "09:00-20:00"
+        fri: "09:00-20:00"
+        sat: "10:00-18:00"
+        sun: null
+    staff:
+      - id: "mekh_1"
+        name: "Сергей"
+        specializations: ["ТО", "Диагностика"]
+        schedule: {mon: "09:00-18:00", tue: "09:00-18:00", wed: "09:00-18:00", thu: "09:00-18:00", fri: "09:00-18:00", sat: "10:00-16:00", sun: null}
+    services:
+      - id: "to_basic"
+        name: "ТО базовое"
+        duration_min: 90
+        price: 4500
+        category: "Сервис"
+        price_modifiers:
+          car_class:
+            "Седан": 1.0
+            "Кроссовер": 1.15
+            "Минивэн": 1.25
+      - id: "diag"
+        name: "Диагностика"
+        duration_min: 60
+        price: 2500
+        category: "Сервис"
+        price_modifiers:
+          car_class:
+            "Седан": 1.0
+            "Кроссовер": 1.1
+            "Минивэн": 1.2
+    faq:
+      - {q: "Можно со своими запчастями?", a: "Да, но сообщите об этом заранее в комментарии."}
+    booking_form:
+      - {id: "car_class", label: "Класс автомобиля", type: "choice", required: true, options: ["Седан", "Кроссовер", "Минивэн"]}
+      - {id: "car_model", label: "Марка и модель автомобиля", type: "text", required: true}
+      - {id: "plate_number", label: "Госномер", type: "text", required: true}
+      - {id: "comment", label: "Комментарий к заявке", type: "text", required: false}
+
+  restaurant_basic:
+    business:
+      name: "Basilico"
+      description: "Бронирование столов по слотам"
+      staff_label: "администратор"
+      booking_mode: "capacity"
+      deposit_required: true
+      deposit_amount: 1000
+      address: "ул. Пример, 40"
+      phone: "+7 900 000-00-09"
+      instagram: "@basilico_rest"
+      working_hours:
+        mon: "12:00-23:00"
+        tue: "12:00-23:00"
+        wed: "12:00-23:00"
+        thu: "12:00-23:00"
+        fri: "12:00-23:30"
+        sat: "12:00-23:30"
+        sun: "12:00-22:00"
+    staff:
+      - id: "hostess"
+        name: "Хостес"
+        specializations: ["Зал"]
+        schedule: {mon: "12:00-22:00", tue: "12:00-22:00", wed: "12:00-22:00", thu: "12:00-22:00", fri: "12:00-22:30", sat: "12:00-22:30", sun: "12:00-21:00"}
+    services:
+      - {id: "table_2h", name: "Бронирование стола (2 часа)", duration_min: 120, price: 0, category: "Бронирование", slot_capacity: 20}
+    faq:
+      - {q: "Как указать количество гостей?", a: "В V1 укажите количество гостей в сообщении после подтверждения записи."}
+    booking_form:
+      - {id: "party_size", label: "Количество гостей", type: "number", required: true}
+      - {id: "seating", label: "Предпочтение по столу", type: "choice", required: false, options: ["У окна", "В центре зала", "Без разницы"]}
+      - {id: "comment", label: "Комментарий (детский стул, аллергии и т.д.)", type: "text", required: false}
+
+  museum_timeslot:
+    business:
+      name: "City Museum"
+      description: "Билеты на выставку по временным слотам"
+      staff_label: "гид"
+      booking_mode: "capacity"
+      address: "пл. Пример, 1"
+      phone: "+7 900 000-00-10"
+      instagram: "@city_museum"
+      working_hours:
+        mon: null
+        tue: "10:00-20:00"
+        wed: "10:00-20:00"
+        thu: "10:00-20:00"
+        fri: "10:00-20:00"
+        sat: "10:00-20:00"
+        sun: "10:00-20:00"
+    staff:
+      - id: "hall_1"
+        name: "Зал 1"
+        specializations: ["Выставка"]
+        schedule: {mon: null, tue: "10:00-18:00", wed: "10:00-18:00", thu: "10:00-18:00", fri: "10:00-18:00", sat: "10:00-18:00", sun: "10:00-18:00"}
+    services:
+      - {id: "ticket_slot", name: "Посещение выставки (90 мин)", duration_min: 90, price: 500, category: "Билеты", slot_capacity: 30}
+    faq:
+      - {q: "Есть льготы?", a: "Да, льготные категории уточняйте у администратора музея."}
+    booking_form:
+      - {id: "ticket_type", label: "Тип билета", type: "choice", required: true, options: ["Взрослый", "Детский", "Льготный"]}
+      - {id: "ticket_qty", label: "Количество билетов", type: "number", required: true}
+      - {id: "comment", label: "Комментарий", type: "text", required: false}
+
+  photo_studio_rent:
+    business:
+      name: "Frame Space"
+      description: "Аренда фотостудии по слотам"
+      staff_label: "администратор"
+      address: "ул. Пример, 55"
+      phone: "+7 900 000-00-11"
+      instagram: "@frame_space"
+      working_hours:
+        mon: "09:00-23:00"
+        tue: "09:00-23:00"
+        wed: "09:00-23:00"
+        thu: "09:00-23:00"
+        fri: "09:00-23:00"
+        sat: "09:00-23:00"
+        sun: "09:00-23:00"
+    staff:
+      - id: "hall_white"
+        name: "Белый зал"
+        specializations: ["Аренда"]
+        schedule: {mon: "09:00-23:00", tue: "09:00-23:00", wed: "09:00-23:00", thu: "09:00-23:00", fri: "09:00-23:00", sat: "09:00-23:00", sun: "09:00-23:00"}
+      - id: "hall_dark"
+        name: "Тёмный зал"
+        specializations: ["Аренда"]
+        schedule: {mon: "09:00-23:00", tue: "09:00-23:00", wed: "09:00-23:00", thu: "09:00-23:00", fri: "09:00-23:00", sat: "09:00-23:00", sun: "09:00-23:00"}
+    services:
+      - {id: "rent_60", name: "Аренда зала (60 мин)", duration_min: 60, price: 2500, category: "Аренда"}
+      - {id: "rent_120", name: "Аренда зала (120 мин)", duration_min: 120, price: 4500, category: "Аренда"}
+    faq:
+      - {q: "Можно с животными?", a: "Да, при согласовании с администратором."}
+    booking_form:
+      - {id: "team_size", label: "Сколько человек в команде", type: "number", required: true}
+      - {id: "shoot_type", label: "Тип съемки", type: "choice", required: true, options: ["Портрет", "Контент", "Каталог", "Другое"]}
+      - {id: "comment", label: "Комментарий", type: "text", required: false}
+
+  coworking_rooms:
+    business:
+      name: "WorkHub"
+      description: "Бронирование переговорных комнат"
+      staff_label: "менеджер"
+      booking_mode: "exclusive"
+      slot_buffer_min: 15
+      peak_hours: "18:00-21:00"
+      min_duration_peak_min: 120
+      address: "БЦ Пример, 3 этаж"
+      phone: "+7 900 000-00-12"
+      instagram: "@workhub"
+      working_hours:
+        mon: "08:00-22:00"
+        tue: "08:00-22:00"
+        wed: "08:00-22:00"
+        thu: "08:00-22:00"
+        fri: "08:00-22:00"
+        sat: "10:00-18:00"
+        sun: "10:00-18:00"
+    staff:
+      - id: "room_a"
+        name: "Комната A"
+        specializations: ["Переговорные"]
+        schedule: {mon: "08:00-22:00", tue: "08:00-22:00", wed: "08:00-22:00", thu: "08:00-22:00", fri: "08:00-22:00", sat: "10:00-18:00", sun: "10:00-18:00"}
+      - id: "room_b"
+        name: "Комната B"
+        specializations: ["Переговорные"]
+        schedule: {mon: "08:00-22:00", tue: "08:00-22:00", wed: "08:00-22:00", thu: "08:00-22:00", fri: "08:00-22:00", sat: "10:00-18:00", sun: "10:00-18:00"}
+    services:
+      - {id: "meeting_60", name: "Переговорная (60 мин)", duration_min: 60, price: 1500, category: "Переговорные"}
+      - {id: "meeting_120", name: "Переговорная (120 мин)", duration_min: 120, price: 2700, category: "Переговорные"}
+    faq:
+      - {q: "Есть проектор?", a: "Да, оборудование можно добавить по запросу."}
+    booking_form:
+      - {id: "participants", label: "Количество участников встречи", type: "number", required: true}
+      - {id: "equipment", label: "Нужна техника", type: "choice", required: true, options: ["Без техники", "Проектор", "TV-панель", "Флипчарт"]}
+      - {id: "comment", label: "Комментарий", type: "text", required: false}

@@ -1,0 +1,128 @@
+btn_book: "📋 Записаться"
+btn_prices: "💰 Прайс-лист"
+btn_my_bookings: "📅 Мои записи"
+btn_faq: "❓ FAQ"
+btn_contacts: "📍 Адрес и контакты"
+btn_cancel: "❌ Отмена"
+btn_back: "⬅️ Назад"
+btn_confirm: "✅ Подтвердить"
+btn_cancel_booking: "❌ Отменить запись"
+btn_send_contact: "📱 Отправить контакт"
+
+welcome: |
+  👋 Добро пожаловать в *{name}*!
+
+  {description}
+
+  Я — ваш виртуальный администратор. Могу:
+  • 📋 Записать вас на удобное время
+  • 💰 Показать цены на услуги
+  • 📅 Показать ваши записи
+  • ❓ Ответить на частые вопросы
+
+  Просто напишите, что вас интересует, или выберите действие ниже 👇
+
+fsm_busy: |
+  Вы сейчас в процессе записи. Завершите её или нажмите ❌ Отмена.
+
+  Если меню пропало, отправьте /start чтобы начать сначала.
+
+choose_category: "Выберите категорию услуг:"
+choose_service: "Выберите услугу:"
+choose_master: "Выберите мастера:"
+choose_date: "Выберите дату:"
+choose_time: "Выберите время:"
+
+service_label: "{name} — {price}₽ ({duration} мин)"
+master_label: "👩‍🎨 {name}"
+service_header: "📌 *{category}*\n\n{choose_service}"
+master_header: "Услуга: *{service}* ({price}₽)\n\n{choose_master}"
+date_header: "Мастер: *{master}*\n\n{choose_date}"
+time_header: "Мастер: *{master}*\nДата: *{date}*\n\n{choose_time}"
+
+no_masters: "К сожалению, для этой услуги нет доступных мастеров."
+no_dates: "У мастера {master} нет свободных дней в ближайшие 2 недели 😔"
+no_slots: "Нет свободного времени на эту дату 😔"
+service_not_found: "Услуга не найдена"
+master_not_found: "Мастер не найден"
+
+ask_phone: |
+  📱 Пожалуйста, укажите ваш номер телефона для подтверждения записи.
+
+  Вы можете отправить контакт кнопкой ниже или ввести номер вручную.
+invalid_phone: "❌ Пожалуйста, введите корректный номер телефона."
+
+booking_summary: |
+  📋 *Ваша запись:*
+
+  💇 Услуга: {service}
+  👩‍🎨 Мастер: {master}
+  📅 Дата: {date}
+  🕐 Время: {time}
+  ⏱ Длительность: {duration} мин
+  💰 Стоимость: {price}₽
+confirm_question: "Подтверждаете запись?"
+
+booking_confirmed: |
+  ✅ *Запись подтверждена!*
+
+  Номер записи: #{id}
+  Мы напомним вам за час до визита.
+
+  Для отмены или изменения записи напишите нам.
+booking_error: "❌ Произошла ошибка при создании записи. Пожалуйста, попробуйте ещё раз или позвоните нам."
+booking_cancelled_flow: "❌ Запись отменена."
+
+no_bookings: "У вас нет предстоящих записей. Хотите записаться? 📋"
+booking_number: "🔢 Номер записи: #{id}"
+booking_not_found: "Запись не найдена"
+not_your_booking: "Это не ваша запись"
+booking_cancelled: "✅ Запись #{id} отменена."
+cancel_failed: "Не удалось отменить запись"
+
+prices_header: "💰 *Прайс-лист — {name}*\n{list}"
+faq_header: "❓ *Частые вопросы*\n\n{list}"
+contacts_header: |
+  📍 *{name}*
+
+  🏠 Адрес: {address}
+  📞 Телефон: {phone}
+  📸 Instagram: {instagram}
+
+  🕐 *Режим работы:*
+
+admin_only: "⛔ Эта команда доступна только администратору."
+no_bookings_today: "📅 На сегодня записей нет."
+no_bookings_tomorrow: "📅 На завтра записей нет."
+bookings_for_date: "📅 *Записи на {date}:*\n"
+
+reminder: |
+  ⏰ *Напоминание!*
+
+  Через ~1 час у вас запись:
+  💇 {service}
+  👩‍🎨 Мастер: {master}
+  🕐 Время: {time}
+  📍 {address}
+
+  Ждём вас! 😊
+
+new_booking_admin: |
+  🆕 *Новая запись #{id}*
+
+  👤 Клиент: {client}
+  📱 Телефон: {phone}
+  💇 Услуга: {service}
+  👩‍🎨 Мастер: {master}
+  📅 Дата: {date}
+  🕐 Время: {time}
+  💰 Стоимость: {price}₽
+
+day_mon: "Пн"
+day_tue: "Вт"
+day_wed: "Ср"
+day_thu: "Чт"
+day_fri: "Пт"
+day_sat: "Сб"
+day_sun: "Вс"
+day_off: "выходной"

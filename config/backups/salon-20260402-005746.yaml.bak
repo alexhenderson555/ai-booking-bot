@@ -1,0 +1,75 @@
+business:
+  name: Auto Point
+  description: Базовая онлайн-запись в автосервис
+  staff_label: механик
+  booking_mode: exclusive
+  address: ул. Пример, 31
+  phone: +7 900 000-00-08
+  instagram: '@auto_point'
+  working_hours:
+    mon: 09:00-20:00
+    tue: 09:00-20:00
+    wed: 09:00-20:00
+    thu: 09:00-20:00
+    fri: 09:00-20:00
+    sat: 10:00-18:00
+    sun: null
+staff:
+- id: mekh_1
+  name: Сергей
+  specializations:
+  - ТО
+  - Диагностика
+  schedule:
+    mon: 09:00-18:00
+    tue: 09:00-18:00
+    wed: 09:00-18:00
+    thu: 09:00-18:00
+    fri: 09:00-18:00
+    sat: 10:00-16:00
+    sun: null
+services:
+- id: to_basic
+  name: ТО базовое
+  duration_min: 90
+  price: 4500
+  category: Сервис
+  price_modifiers:
+    car_class:
+      Седан: 1.0
+      Кроссовер: 1.15
+      Минивэн: 1.25
+- id: diag
+  name: Диагностика
+  duration_min: 60
+  price: 2500
+  category: Сервис
+  price_modifiers:
+    car_class:
+      Седан: 1.0
+      Кроссовер: 1.1
+      Минивэн: 1.2
+faq:
+- q: Можно со своими запчастями?
+  a: Да, но сообщите об этом заранее в комментарии.
+booking_form:
+- id: car_class
+  label: Класс автомобиля
+  type: choice
+  required: true
+  options:
+  - Седан
+  - Кроссовер
+  - Минивэн
+- id: car_model
+  label: Марка и модель автомобиля
+  type: text
+  required: true
+- id: plate_number
+  label: Госномер
+  type: text
+  required: true
+- id: comment
+  label: Комментарий к заявке
+  type: text
+  required: false
