@@ -18,7 +18,9 @@ from aiogram.types import (
     InlineKeyboardMarkup,
 )
 
+from bot.filters.menu_text import MenuTextEquals
 from bot.models.database import upsert_client, get_client_phone
+from bot.utils.date_format import format_date as _format_date
 from bot.services.booking_service import (
     SlotUnavailableError,
     book_appointment,
@@ -26,6 +28,7 @@ from bot.services.booking_service import (
 )
 from bot.services.schedule_service import get_available_dates, get_available_slots
 from bot.utils.config_loader import get_config
+from bot.utils.telegram_format import escape_markdown_v1 as md
 
 logger = logging.getLogger(__name__)
 router = Router()
@@ -34,32 +37,20 @@ router = Router()
 
 
 class BookingStates(StatesGroup):
+    choosing_location = State()
     choosing_category = State()
     choosing_service = State()
     choosing_master = State()
     choosing_date = State()
     choosing_time = State()
     entering_phone = State()
+    entering_display_name = State()
     filling_extra = State()
     confirming = State()
 
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
 
-_DAY_NAMES = {
-    0: "Пн", 1: "Вт", 2: "Ср", 3: "Чт", 4: "Пт", 5: "Сб", 6: "Вс",
-}
-_MONTH_NAMES = {
-    1: "янв", 2: "фев", 3: "мар", 4: "апр", 5: "мая", 6: "июн",
-    7: "июл", 8: "авг", 9: "сен", 10: "окт", 11: "ноя", 12: "дек",
-}
-
-
-def _format_date(d: date) -> str:
-    """Format date as 'Пн, 21 мар'."""
-    dow = _DAY_NAMES[d.weekday()]
-    month = _MONTH_NAMES[d.month]
-    return f"{dow}, {d.day} {month}"
 
 
 def _build_extra_notes(extra_answers: dict[str, str]) -> str:
@@ -118,6 +109,34 @@ async def _ask_current_extra_field(message: types.Message, state: FSMContext) ->
     await state.set_state(BookingStates.filling_extra)
 
 
+_DISPLAY_NAME_FIELD_IDS = frozenset({"client_name", "display_name"})
+
+
+def _booking_form_has_display_name_field(cfg) -> bool:
+    return any((f.id or "").strip() in _DISPLAY_NAME_FIELD_IDS for f in cfg.booking_form)
+
+
+async def _after_phone_step(message: types.Message, state: FSMContext) -> None:
+    """После телефона: при необходимости спросить имя, затем доп. поля или подтверждение."""
+    cfg = get_config()
+    if _booking_form_has_display_name_field(cfg):
+        await _continue_after_phone(message, state)
+        return
+    if not cfg.business.booking_ask_display_name:
+        await _continue_after_phone(message, state)
+        return
+    user = message.from_user
+    fn = (user.first_name or "").strip() if user else ""
+    if cfg.business.booking_use_messenger_profile_name and fn:
+        await state.update_data(display_name=fn)
+        if user:
+            await upsert_client(user.id, first_name=fn)
+        await _continue_after_phone(message, state)
+        return
+    await message.answer("Как к вам обращаться? Укажите имя.")
+    await state.set_state(BookingStates.entering_display_name)
+
+
 async def _continue_after_phone(message: types.Message, state: FSMContext) -> None:
     """Continue flow after phone: ask extra fields or jump to confirmation."""
     cfg = get_config()
@@ -135,26 +154,56 @@ async def _continue_after_phone(message: types.Message, state: FSMContext) -> No
     await _ask_current_extra_field(message, state)
 
 
-# ── Step 1: Start booking → choose category ───────────────────────────────────
+# ── Step 1: Start booking → (optional) location → category ─────────────────
 
 
-@router.message(F.text == "📋 Записаться")
-async def start_booking(message: types.Message, state: FSMContext) -> None:
-    """Entry point for booking flow."""
+async def _prompt_choose_category(message: types.Message, state: FSMContext) -> None:
     cfg = get_config()
     categories = cfg.get_categories()
-
     buttons = [
         [InlineKeyboardButton(text=cat, callback_data=f"cat:{cat}")]
         for cat in categories
     ]
     buttons.append([InlineKeyboardButton(text="❌ Отмена", callback_data="cancel_booking")])
-
     await message.answer(
         "Выберите категорию услуг:",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
     )
     await state.set_state(BookingStates.choosing_category)
+
+
+@router.message(MenuTextEquals("btn_book"))
+async def start_booking(message: types.Message, state: FSMContext) -> None:
+    """Entry point for booking flow."""
+    cfg = get_config()
+    if cfg.has_multiple_locations():
+        buttons = [
+            [InlineKeyboardButton(text=loc.name, callback_data=f"loc:{loc.id}")]
+            for loc in cfg.locations
+        ]
+        buttons.append([InlineKeyboardButton(text="❌ Отмена", callback_data="cancel_booking")])
+        await message.answer(
+            "📍 Выберите точку:",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+        )
+        await state.set_state(BookingStates.choosing_location)
+        return
+
+    lid = cfg.locations[0].id if len(cfg.locations) == 1 else ""
+    await state.update_data(location_id=lid)
+    await _prompt_choose_category(message, state)
+
+
+@router.callback_query(BookingStates.choosing_location, F.data.startswith("loc:"))
+async def choose_booking_location(callback: CallbackQuery, state: FSMContext) -> None:
+    loc_id = callback.data.split(":", 1)[1]  # type: ignore[union-attr]
+    cfg = get_config()
+    if not cfg.get_location_by_id(loc_id):
+        await callback.answer("Точка не найдена", show_alert=True)
+        return
+    await state.update_data(location_id=loc_id)
+    await callback.answer()
+    await _prompt_choose_category(callback.message, state)  # type: ignore[arg-type]
 
 
 # ── Step 2: Choose service within category ─────────────────────────────────────
@@ -178,7 +227,7 @@ async def choose_category(callback: CallbackQuery, state: FSMContext) -> None:
     buttons.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="back_to_categories")])
 
     await callback.message.edit_text(  # type: ignore[union-attr]
-        f"📌 *{category}*\n\nВыберите услугу:",
+        f"📌 *{md(category)}*\n\nВыберите услугу:",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
         parse_mode="Markdown",
     )
@@ -218,7 +267,8 @@ async def choose_service(callback: CallbackQuery, state: FSMContext) -> None:
     await state.update_data(service_id=service_id, service_name=service.name,
                             duration_min=service.duration_min, price=service.price)
 
-    staff = cfg.get_masters_for_service(service_id)
+    data = await state.get_data()
+    staff = cfg.get_masters_for_service_at_location(service_id, data.get("location_id"))
     staff_label_single = cfg.business.staff_label.lower()
     if not staff:
         await callback.message.edit_text(  # type: ignore[union-attr]
@@ -237,7 +287,7 @@ async def choose_service(callback: CallbackQuery, state: FSMContext) -> None:
     buttons.append([InlineKeyboardButton(text="⬅️ Назад", callback_data=f"cat:{(await state.get_data())['category']}")])
 
     await callback.message.edit_text(  # type: ignore[union-attr]
-        f"Услуга: *{service.name}* ({service.price}₽)\n\nВыберите {staff_label_single}:",
+        f"Услуга: *{md(service.name)}* ({service.price}₽)\n\nВыберите {staff_label_single}:",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
         parse_mode="Markdown",
     )
@@ -283,7 +333,7 @@ async def choose_master(callback: CallbackQuery, state: FSMContext) -> None:
     buttons.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="back_to_masters")])
 
     await callback.message.edit_text(  # type: ignore[union-attr]
-        f"{staff_label_single}: *{master.name}*\n\nВыберите дату:",
+        f"{staff_label_single}: *{md(master.name)}*\n\nВыберите дату:",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
         parse_mode="Markdown",
     )
@@ -295,7 +345,7 @@ async def back_to_masters(callback: CallbackQuery, state: FSMContext) -> None:
     """Go back to master selection."""
     data = await state.get_data()
     cfg = get_config()
-    masters = cfg.get_masters_for_service(data["service_id"])
+    masters = cfg.get_masters_for_service_at_location(data["service_id"], data.get("location_id"))
     staff_label_single = cfg.business.staff_label.lower()
 
     buttons = [
@@ -305,7 +355,7 @@ async def back_to_masters(callback: CallbackQuery, state: FSMContext) -> None:
     buttons.append([InlineKeyboardButton(text="⬅️ Назад", callback_data=f"cat:{data['category']}")])
 
     await callback.message.edit_text(  # type: ignore[union-attr]
-        f"Услуга: *{data['service_name']}* ({data['price']}₽)\n\nВыберите {staff_label_single}:",
+        f"Услуга: *{md(data['service_name'])}* ({data['price']}₽)\n\nВыберите {staff_label_single}:",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
         parse_mode="Markdown",
     )
@@ -346,8 +396,8 @@ async def choose_date(callback: CallbackQuery, state: FSMContext) -> None:
     buttons.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="back_to_dates")])
 
     await callback.message.edit_text(  # type: ignore[union-attr]
-        f"{get_config().business.staff_label.capitalize()}: *{data['master_name']}*\n"
-        f"Дата: *{_format_date(target_date)}*\n\n"
+        f"{get_config().business.staff_label.capitalize()}: *{md(data['master_name'])}*\n"
+        f"Дата: *{md(_format_date(target_date))}*\n\n"
         f"Выберите время:",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
         parse_mode="Markdown",
@@ -373,7 +423,7 @@ async def back_to_dates(callback: CallbackQuery, state: FSMContext) -> None:
     buttons.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="back_to_masters")])
 
     await callback.message.edit_text(  # type: ignore[union-attr]
-        f"{get_config().business.staff_label.capitalize()}: *{data['master_name']}*\n\nВыберите дату:",
+        f"{get_config().business.staff_label.capitalize()}: *{md(data['master_name'])}*\n\nВыберите дату:",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
         parse_mode="Markdown",
     )
@@ -406,7 +456,7 @@ async def choose_time(callback: CallbackQuery, state: FSMContext) -> None:
     if phone:
         # Already have phone, skip to confirmation
         await state.update_data(phone=phone)
-        await _continue_after_phone(callback.message, state)  # type: ignore[arg-type]
+        await _after_phone_step(callback.message, state)  # type: ignore[arg-type]
     else:
         # Ask for phone
         await callback.message.edit_text(  # type: ignore[union-attr]
@@ -432,13 +482,19 @@ async def receive_contact(message: types.Message, state: FSMContext) -> None:
     phone = message.contact.phone_number  # type: ignore[union-attr]
     await state.update_data(phone=phone)
     await upsert_client(message.from_user.id, phone=phone)  # type: ignore[union-attr]
-    await _continue_after_phone(message, state)
+    await _after_phone_step(message, state)
 
 
 @router.message(BookingStates.entering_phone, F.text)
 async def receive_phone_text(message: types.Message, state: FSMContext) -> None:
     """Handle manually typed phone number."""
     text = message.text or ""
+    if text.strip() == "❌ Отмена":
+        await state.clear()
+        from bot.handlers.start import main_keyboard
+
+        await message.answer("❌ Запись отменена.", reply_markup=main_keyboard())
+        return
     # Basic validation: allow digits, +, spaces, dashes, parens
     clean = text.replace(" ", "").replace("-", "").replace("(", "").replace(")", "")
     if not clean.lstrip("+").isdigit() or len(clean) < 7:
@@ -447,6 +503,24 @@ async def receive_phone_text(message: types.Message, state: FSMContext) -> None:
 
     await state.update_data(phone=text)
     await upsert_client(message.from_user.id, phone=text)  # type: ignore[union-attr]
+    await _after_phone_step(message, state)
+
+
+@router.message(BookingStates.entering_display_name, F.text)
+async def receive_display_name(message: types.Message, state: FSMContext) -> None:
+    text = (message.text or "").strip()
+    if text == "❌ Отмена":
+        await state.clear()
+        from bot.handlers.start import main_keyboard
+
+        await message.answer("❌ Запись отменена.", reply_markup=main_keyboard())
+        return
+    if len(text) < 2:
+        await message.answer("Введите имя (хотя бы 2 символа).")
+        return
+    await state.update_data(display_name=text)
+    if message.from_user:
+        await upsert_client(message.from_user.id, first_name=text)
     await _continue_after_phone(message, state)
 
 
@@ -569,13 +643,21 @@ async def _show_confirmation(message: types.Message, state: FSMContext) -> None:
         duration_min=data["duration_min"],
         price=final_price,
     )
-    summary += f"\n📱 Телефон: {data['phone']}"
+    dn = (data.get("display_name") or "").strip()
+    if dn:
+        summary += f"\n👤 Имя: {md(dn)}"
+    summary += f"\n📱 Телефон: {md(str(data['phone']))}"
     extra_answers = data.get("extra_answers_pretty", data.get("extra_answers", {}))
     if extra_answers:
         summary += "\n\n🧾 Дополнительно:"
         for key, value in extra_answers.items():
-            summary += f"\n• {key}: {value}"
+            summary += f"\n• {md(str(key))}: {md(str(value))}"
     cfg = get_config()
+    lid = (data.get("location_id") or "").strip()
+    if lid:
+        loc = cfg.get_location_by_id(lid)
+        if loc:
+            summary += f"\n📍 Точка: {md(loc.name)}"
     if cfg.business.deposit_required and cfg.business.deposit_amount > 0:
         summary += (
             f"\n\n💳 Депозит: {cfg.business.deposit_amount}₽"
@@ -613,9 +695,10 @@ async def confirm_booking(callback: CallbackQuery, state: FSMContext) -> None:
             booking_date=data["booking_date"],
             booking_time=data["booking_time"],
             phone=data.get("phone"),
-            first_name=user.first_name,
+            first_name=(data.get("display_name") or user.first_name or None),
             notes=notes,
             custom_price=data.get("final_price"),
+            location_id=str(data.get("location_id") or ""),
         )
 
         await callback.message.edit_text(  # type: ignore[union-attr]
@@ -626,9 +709,38 @@ async def confirm_booking(callback: CallbackQuery, state: FSMContext) -> None:
             parse_mode="Markdown",
         )
         cfg = get_config()
-        if cfg.business.deposit_required and cfg.business.deposit_amount > 0:
+        from bot.services.payment_service import create_yookassa_payment_url, yookassa_configured
+
+        if (
+            cfg.business.deposit_required
+            and cfg.business.deposit_amount > 0
+            and yookassa_configured()
+        ):
+            desc = f"Депозит по записи #{booking_id} — {cfg.business.name}"
+            pay = await create_yookassa_payment_url(
+                booking_id, cfg.business.deposit_amount, desc
+            )
+            if pay:
+                _, pay_url = pay
+                await callback.message.answer(  # type: ignore[union-attr]
+                    "💳 *Депозит:* оплатите по кнопке ниже — статус подтвердится автоматически.",
+                    parse_mode="Markdown",
+                    reply_markup=InlineKeyboardMarkup(
+                        inline_keyboard=[
+                            [InlineKeyboardButton(text="💳 Перейти к оплате", url=pay_url)]
+                        ]
+                    ),
+                )
+            else:
+                await callback.message.answer(  # type: ignore[union-attr]
+                    f"💳 Депозит *{cfg.business.deposit_amount}₽* — ссылка на оплату временно недоступна, "
+                    f"администратор свяжется с вами.",
+                    parse_mode="Markdown",
+                )
+        elif cfg.business.deposit_required and cfg.business.deposit_amount > 0:
             await callback.message.answer(  # type: ignore[union-attr]
-                f"💳 Для финального подтверждения нужен депозит: *{cfg.business.deposit_amount}₽*",
+                f"💳 Для финального подтверждения нужен депозит: *{cfg.business.deposit_amount}₽* "
+                f"(реквизиты у администратора).",
                 parse_mode="Markdown",
             )
 

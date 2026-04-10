@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Optional
 
 from bot.settings import settings
+from bot.utils.timezone import today_tz
 
 _default_db_path = Path("data/bookings.db")
 logger = logging.getLogger(__name__)
@@ -91,9 +92,46 @@ async def init_db(db_path: str | Path | None = None) -> aiosqlite.Connection:
     _db = await aiosqlite.connect(str(path))
     _db.row_factory = aiosqlite.Row
     await _db.executescript(_SCHEMA)
+    await _migrate_client_channel_columns(_db)
+    await _migrate_bookings_extensions(_db)
     await _configure_slot_index(_db)
     await _db.commit()
     return _db
+
+
+async def _migrate_bookings_extensions(db: aiosqlite.Connection) -> None:
+    """Филиалы (location_id) и оплата (YooKassa и т.д.)."""
+    cur = await db.execute("PRAGMA table_info(bookings)")
+    cols = {row[1] for row in await cur.fetchall()}
+    if "location_id" not in cols:
+        await db.execute("ALTER TABLE bookings ADD COLUMN location_id TEXT DEFAULT ''")
+    if "payment_status" not in cols:
+        await db.execute("ALTER TABLE bookings ADD COLUMN payment_status TEXT DEFAULT ''")
+    if "payment_provider" not in cols:
+        await db.execute("ALTER TABLE bookings ADD COLUMN payment_provider TEXT DEFAULT ''")
+    if "payment_external_id" not in cols:
+        await db.execute("ALTER TABLE bookings ADD COLUMN payment_external_id TEXT")
+    if "payment_amount_kopeks" not in cols:
+        await db.execute("ALTER TABLE bookings ADD COLUMN payment_amount_kopeks INTEGER DEFAULT 0")
+
+
+async def _migrate_client_channel_columns(db: aiosqlite.Connection) -> None:
+    """Добавляет channel / channel_peer_id для VK и MAX (telegram_id = внутренний ключ)."""
+    cur = await db.execute("PRAGMA table_info(clients)")
+    cols = {row[1] for row in await cur.fetchall()}
+    if "channel" not in cols:
+        await db.execute("ALTER TABLE clients ADD COLUMN channel TEXT DEFAULT 'telegram'")
+    if "channel_peer_id" not in cols:
+        await db.execute("ALTER TABLE clients ADD COLUMN channel_peer_id TEXT")
+    await db.execute(
+        "UPDATE clients SET channel = COALESCE(channel, 'telegram') WHERE channel IS NULL"
+    )
+    await db.execute(
+        """
+        UPDATE clients SET channel_peer_id = CAST(telegram_id AS TEXT)
+        WHERE channel_peer_id IS NULL AND channel = 'telegram'
+        """
+    )
 
 
 async def _configure_slot_index(db: aiosqlite.Connection) -> None:
@@ -152,20 +190,26 @@ async def upsert_client(
     last_name: str | None = None,
     username: str | None = None,
     phone: str | None = None,
+    *,
+    channel: str = "telegram",
+    channel_peer_id: str | None = None,
 ) -> None:
-    """Insert or update client info."""
+    """Insert or update client info. telegram_id — внутренний ключ (и для TG, и для VK/MAX)."""
     db = await get_db()
+    peer = channel_peer_id if channel_peer_id is not None else str(telegram_id)
     await db.execute(
         """
-        INSERT INTO clients (telegram_id, first_name, last_name, username, phone)
-        VALUES (?, ?, ?, ?, ?)
+        INSERT INTO clients (telegram_id, first_name, last_name, username, phone, channel, channel_peer_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(telegram_id) DO UPDATE SET
             first_name = COALESCE(excluded.first_name, clients.first_name),
             last_name  = COALESCE(excluded.last_name,  clients.last_name),
             username   = COALESCE(excluded.username,    clients.username),
-            phone      = COALESCE(excluded.phone,       clients.phone)
+            phone      = COALESCE(excluded.phone,       clients.phone),
+            channel    = COALESCE(excluded.channel,      clients.channel),
+            channel_peer_id = COALESCE(excluded.channel_peer_id, clients.channel_peer_id)
         """,
-        (telegram_id, first_name, last_name, username, phone),
+        (telegram_id, first_name, last_name, username, phone, channel, peer),
     )
     await db.commit()
 
@@ -180,6 +224,20 @@ async def get_client_phone(telegram_id: int) -> str | None:
     return row["phone"] if row else None
 
 
+async def get_client_meta(internal_id: int) -> dict | None:
+    """Канал и peer для доставки напоминаний (telegram / vk / max)."""
+    db = await get_db()
+    cur = await db.execute(
+        """
+        SELECT telegram_id, channel, channel_peer_id, first_name
+        FROM clients WHERE telegram_id = ?
+        """,
+        (internal_id,),
+    )
+    row = await cur.fetchone()
+    return dict(row) if row else None
+
+
 # ── Booking CRUD ───────────────────────────────────────────────────────────────
 
 
@@ -192,16 +250,18 @@ async def create_booking(
     duration_min: int,
     price: int,
     notes: str | None = None,
+    location_id: str = "",
 ) -> int:
     """Create a new booking and return its id."""
     db = await get_db()
+    loc = (location_id or "").strip()
     try:
         cur = await db.execute(
             """
             INSERT INTO bookings
                 (client_telegram_id, service_id, master_id,
-                 booking_date, booking_time, duration_min, price, notes)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                 booking_date, booking_time, duration_min, price, notes, location_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 client_telegram_id,
@@ -212,6 +272,7 @@ async def create_booking(
                 duration_min,
                 price,
                 notes,
+                loc,
             ),
         )
         await db.commit()
@@ -272,7 +333,7 @@ async def get_client_bookings(
     """Return bookings for a client. If upcoming_only, filter future confirmed ones."""
     db = await get_db()
     if upcoming_only:
-        today = date.today().isoformat()
+        today = today_tz().isoformat()
         cur = await db.execute(
             """
             SELECT * FROM bookings
@@ -457,6 +518,67 @@ async def set_booking_status(booking_id: int, status: BookingStatus) -> bool:
     return cur.rowcount > 0  # type: ignore[return-value]
 
 
+async def set_booking_payment_pending(
+    booking_id: int,
+    *,
+    provider: str,
+    external_id: str,
+    amount_kopeks: int,
+) -> None:
+    db = await get_db()
+    await db.execute(
+        """
+        UPDATE bookings
+        SET payment_provider = ?, payment_external_id = ?, payment_amount_kopeks = ?,
+            payment_status = 'pending'
+        WHERE id = ?
+        """,
+        (provider, external_id, amount_kopeks, booking_id),
+    )
+    await db.commit()
+
+
+async def mark_booking_payment_succeeded(booking_id: int) -> bool:
+    """Подтвердить оплату депозита (из webhook провайдера)."""
+    db = await get_db()
+    cur = await db.execute(
+        """
+        UPDATE bookings
+        SET payment_status = 'succeeded'
+        WHERE id = ? AND (payment_status = '' OR payment_status = 'pending')
+        """,
+        (booking_id,),
+    )
+    await db.commit()
+    return cur.rowcount > 0  # type: ignore[return-value]
+
+
+async def mark_booking_payment_refunded(booking_id: int) -> None:
+    """Пометить депозит как возвращённый (после успешного refund в YooKassa)."""
+    db = await get_db()
+    await db.execute(
+        "UPDATE bookings SET payment_status = 'refunded' WHERE id = ?",
+        (booking_id,),
+    )
+    await db.commit()
+
+
+async def get_deposit_revenue_kopeks_last_days(days: int = 30) -> int:
+    """Сумма успешных депозитов за окно по created_at (копейки)."""
+    db = await get_db()
+    cur = await db.execute(
+        """
+        SELECT COALESCE(SUM(payment_amount_kopeks), 0) AS s
+        FROM bookings
+        WHERE payment_status = 'succeeded'
+          AND created_at >= datetime('now', '-' || ? || ' days')
+        """,
+        (days,),
+    )
+    row = await cur.fetchone()
+    return int(row["s"] or 0)  # type: ignore[index]
+
+
 async def get_bookings_in_range(
     date_from: str,
     date_to: str,
@@ -474,6 +596,72 @@ async def get_bookings_in_range(
     )
     rows = await cur.fetchall()
     return [dict(r) for r in rows]
+
+
+async def get_daily_booking_counts(days: int = 30) -> list[tuple[str, int]]:
+    """Число созданных записей по дням (по created_at), за последние `days` дней."""
+    db = await get_db()
+    cur = await db.execute(
+        """
+        SELECT date(created_at, 'localtime') AS d, COUNT(*) AS c
+        FROM bookings
+        WHERE created_at >= datetime('now', '-' || ? || ' days')
+        GROUP BY d
+        ORDER BY d
+        """,
+        (days,),
+    )
+    rows = await cur.fetchall()
+    return [(str(r["d"]), int(r["c"])) for r in rows]
+
+
+async def get_booking_counts_by_master(
+    days: int = 30,
+    status: str | None = "confirmed",
+) -> list[tuple[str, int]]:
+    """Агрегат по master_id за окно (по дате визита booking_date)."""
+    db = await get_db()
+    if status:
+        cur = await db.execute(
+            """
+            SELECT master_id, COUNT(*) AS c
+            FROM bookings
+            WHERE booking_date >= date('now', '-' || ? || ' days', 'localtime')
+              AND status = ?
+            GROUP BY master_id
+            ORDER BY c DESC
+            """,
+            (days, status),
+        )
+    else:
+        cur = await db.execute(
+            """
+            SELECT master_id, COUNT(*) AS c
+            FROM bookings
+            WHERE booking_date >= date('now', '-' || ? || ' days', 'localtime')
+            GROUP BY master_id
+            ORDER BY c DESC
+            """,
+            (days,),
+        )
+    rows = await cur.fetchall()
+    return [(str(r["master_id"]), int(r["c"])) for r in rows]
+
+
+async def get_status_counts_recent(days: int = 30) -> dict[str, int]:
+    """Распределение статусов за последние `days` по created_at."""
+    db = await get_db()
+    cur = await db.execute(
+        """
+        SELECT status, COUNT(*) AS c
+        FROM bookings
+        WHERE created_at >= datetime('now', '-' || ? || ' days')
+        GROUP BY status
+        """,
+        (days,),
+    )
+    rows = await cur.fetchall()
+    return {str(r["status"]): int(r["c"]) for r in rows}
 
 
 async def get_bookings_for_slot(

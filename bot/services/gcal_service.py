@@ -7,19 +7,57 @@ so the bot works fine without Calendar integration.
 
 from __future__ import annotations
 
+import asyncio
 import logging
-from datetime import datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Optional
+from zoneinfo import ZoneInfo
+
+from bot.settings import settings
 
 logger = logging.getLogger(__name__)
+
+PROJ_ROOT = Path(__file__).resolve().parent.parent.parent
+AUTO_CALENDAR_ID_FILE = PROJ_ROOT / "data" / "google_calendar_id.txt"
 
 _service = None  # Google Calendar API service object
 _calendar_id: str = "primary"
 _enabled: bool = False
 
 
-async def init_gcal(credentials_file: str, calendar_id: str = "primary") -> bool:
+def _resolve_auto_calendar_id(service: object, auto_summary: str | None) -> str:
+    """Use saved id or create a secondary calendar and persist its id."""
+    AUTO_CALENDAR_ID_FILE.parent.mkdir(parents=True, exist_ok=True)
+    if AUTO_CALENDAR_ID_FILE.is_file():
+        saved = AUTO_CALENDAR_ID_FILE.read_text(encoding="utf-8").strip()
+        if saved:
+            logger.info("Google Calendar: using auto-saved calendar id from %s", AUTO_CALENDAR_ID_FILE)
+            return saved
+
+    base = (auto_summary or "").strip()
+    summary = f"{base} — запИИсь" if base else "запИИсь"
+    body = {"summary": summary, "timeZone": settings.timezone}
+    cal = service.calendars().insert(body=body).execute()  # type: ignore[union-attr]
+    new_id = cal.get("id")
+    if not new_id:
+        raise RuntimeError("Google Calendar API returned no calendar id")
+    AUTO_CALENDAR_ID_FILE.write_text(new_id + "\n", encoding="utf-8")
+    logger.info(
+        "Google Calendar: created secondary calendar %r (%s) — id saved to %s",
+        summary,
+        new_id,
+        AUTO_CALENDAR_ID_FILE,
+    )
+    return new_id
+
+
+async def init_gcal(
+    credentials_file: str,
+    calendar_id: str = "primary",
+    *,
+    auto_calendar_summary: str | None = None,
+) -> bool:
     """Initialize Google Calendar API client.
 
     Returns True if successfully connected, False if credentials are missing
@@ -33,7 +71,11 @@ async def init_gcal(credentials_file: str, calendar_id: str = "primary") -> bool
         return False
 
     token_path = cred_path.parent / "token.json"
-    _calendar_id = calendar_id
+    raw_id = calendar_id.strip()
+    if raw_id.lower() == "auto":
+        _calendar_id = "primary"  # placeholder until resolved after build
+    else:
+        _calendar_id = raw_id or "primary"
 
     try:
         from google.auth.transport.requests import Request
@@ -59,6 +101,14 @@ async def init_gcal(credentials_file: str, calendar_id: str = "primary") -> bool
             token_path.write_text(creds.to_json())
 
         _service = build("calendar", "v3", credentials=creds)
+
+        if raw_id.lower() == "auto":
+            _calendar_id = await asyncio.to_thread(
+                _resolve_auto_calendar_id, _service, auto_calendar_summary
+            )
+        elif not raw_id:
+            _calendar_id = "primary"
+
         _enabled = True
         logger.info("Google Calendar integration enabled (calendar: %s)", _calendar_id)
         return True
@@ -86,6 +136,7 @@ async def create_event(
         return None
 
     end_datetime = start_datetime + timedelta(minutes=duration_min)
+    tz_name = settings.timezone
 
     event_body = {
         "summary": summary,
@@ -93,11 +144,11 @@ async def create_event(
         "location": location,
         "start": {
             "dateTime": start_datetime.isoformat(),
-            "timeZone": "Europe/Moscow",
+            "timeZone": tz_name,
         },
         "end": {
             "dateTime": end_datetime.isoformat(),
-            "timeZone": "Europe/Moscow",
+            "timeZone": tz_name,
         },
         "reminders": {
             "useDefault": False,
@@ -108,9 +159,10 @@ async def create_event(
     }
 
     try:
-        event = _service.events().insert(  # type: ignore[union-attr]
+        request = _service.events().insert(  # type: ignore[union-attr]
             calendarId=_calendar_id, body=event_body
-        ).execute()
+        )
+        event = await asyncio.to_thread(request.execute)
         event_id = event.get("id")
         logger.info("Created Google Calendar event: %s", event_id)
         return event_id
@@ -125,9 +177,10 @@ async def delete_event(event_id: str) -> bool:
         return False
 
     try:
-        _service.events().delete(  # type: ignore[union-attr]
+        request = _service.events().delete(  # type: ignore[union-attr]
             calendarId=_calendar_id, eventId=event_id
-        ).execute()
+        )
+        await asyncio.to_thread(request.execute)
         logger.info("Deleted Google Calendar event: %s", event_id)
         return True
     except Exception:
@@ -145,8 +198,10 @@ async def get_busy_slots(date_str: str) -> list[tuple[str, str]]:
         return []
 
     try:
-        start = f"{date_str}T00:00:00+03:00"
-        end = f"{date_str}T23:59:59+03:00"
+        tz = ZoneInfo(settings.timezone)
+        d = date.fromisoformat(date_str)
+        start = datetime.combine(d, time.min, tzinfo=tz).isoformat()
+        end = datetime.combine(d, time(23, 59, 59), tzinfo=tz).isoformat()
 
         body = {
             "timeMin": start,
@@ -154,7 +209,8 @@ async def get_busy_slots(date_str: str) -> list[tuple[str, str]]:
             "items": [{"id": _calendar_id}],
         }
 
-        result = _service.freebusy().query(body=body).execute()  # type: ignore[union-attr]
+        request = _service.freebusy().query(body=body)  # type: ignore[union-attr]
+        result = await asyncio.to_thread(request.execute)
         busy = result["calendars"][_calendar_id]["busy"]
 
         slots = []

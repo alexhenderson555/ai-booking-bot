@@ -7,11 +7,12 @@ specific date.
 from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta
-import json
 from typing import Optional
 
 from bot.models.database import get_bookings_for_date
+from bot.utils.booking_notes import parse_requested_units
 from bot.utils.config_loader import get_config, MasterConfig
+from bot.utils.timezone import now_tz, today_tz
 
 # Day-of-week name mapping (Python weekday index -> yaml key)
 _DOW = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
@@ -27,21 +28,6 @@ def _parse_range(raw: str | None) -> tuple[time, time] | None:
     sh, sm = map(int, start_s.split(":"))
     eh, em = map(int, end_s.split(":"))
     return time(sh, sm), time(eh, em)
-
-
-def _parse_units(notes: str | None) -> int:
-    """Extract slot units from notes payload for capacity mode."""
-    if not notes:
-        return 1
-    try:
-        payload = json.loads(notes)
-        for key in ("ticket_qty", "party_size", "participants"):
-            value = payload.get(key)
-            if value is not None and str(value).strip().isdigit():
-                return max(1, int(str(value).strip()))
-    except Exception:
-        return 1
-    return 1
 
 
 def _parse_peak_hours(raw: str) -> tuple[int, int] | None:
@@ -104,7 +90,7 @@ async def get_available_slots(
     work_start = start_h.hour * 60 + start_h.minute
     work_end = end_h.hour * 60 + end_h.minute
 
-    now = datetime.now()
+    now = now_tz()
     is_today = target_date == now.date()
     now_minutes = now.hour * 60 + now.minute if is_today else 0
 
@@ -136,7 +122,7 @@ async def get_available_slots(
                     continue
 
                 if bs == t and booking.get("service_id") == service_id:
-                    slot_units += _parse_units(booking.get("notes"))
+                    slot_units += parse_requested_units(booking.get("notes"))
                 else:
                     conflict = True
                     break
@@ -162,7 +148,7 @@ def get_available_dates(master_id: str, days_ahead: int = 14) -> list[date]:
     if not master:
         return []
 
-    today = date.today()
+    today = today_tz()
     result: list[date] = []
     for i in range(days_ahead):
         d = today + timedelta(days=i)

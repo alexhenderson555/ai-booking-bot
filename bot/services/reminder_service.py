@@ -1,8 +1,4 @@
-"""Appointment reminder service.
-
-Periodically checks for upcoming appointments and sends Telegram reminders
-to clients 1 hour before their booking.
-"""
+"""Напоминания за ~1 час до визита (Telegram — с кнопками; VK/MAX — текст)."""
 
 from __future__ import annotations
 
@@ -12,8 +8,10 @@ from datetime import datetime, timedelta
 from aiogram import Bot
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-from bot.models.database import get_unreminded_bookings, mark_reminder_sent
+from bot.models.database import get_client_meta, get_unreminded_bookings, mark_reminder_sent
+from bot.services import channel_delivery
 from bot.utils.config_loader import get_config
+from bot.utils.timezone import now_tz
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +21,7 @@ async def check_and_send_reminders(bot: Bot) -> None:
 
     This function is meant to be called every 5-10 minutes by a scheduler.
     """
-    now = datetime.now()
+    now = now_tz().replace(tzinfo=None)
     target_time = now + timedelta(hours=1)
     target_date = target_time.date().isoformat()
     target_time_str = target_time.strftime("%H:%M")
@@ -51,14 +49,23 @@ async def check_and_send_reminders(bot: Bot) -> None:
         m_name = master.name if master else b["master_id"]
         staff_label = cfg.business.staff_label.capitalize()
 
-        text = (
+        loc_addr = cfg.resolve_location_address((b.get("location_id") or "") or None)
+        text_md = (
             f"⏰ *Напоминание!*\n\n"
             f"Через ~1 час у вас запись:\n"
             f"💇 {s_name}\n"
             f"👩‍🎨 {staff_label}: {m_name}\n"
             f"🕐 Время: {b['booking_time']}\n"
-            f"📍 {cfg.business.address}\n\n"
+            f"📍 {loc_addr}\n\n"
             f"Подтвердите визит или отмените запись:"
+        )
+        text_plain = (
+            f"Напоминание: через ~1 час запись.\n"
+            f"{s_name}\n"
+            f"{staff_label}: {m_name}\n"
+            f"Время: {b['booking_time']}\n"
+            f"Адрес: {loc_addr}\n\n"
+            f"Чтобы подтвердить или отменить — напишите об этом в ответ боту."
         )
         actions = InlineKeyboardMarkup(
             inline_keyboard=[
@@ -69,15 +76,23 @@ async def check_and_send_reminders(bot: Bot) -> None:
             ]
         )
 
+        internal_id = b["client_telegram_id"]
+        meta = await get_client_meta(internal_id)
+        channel = (meta.get("channel") if meta else None) or "telegram"
+
         try:
-            await bot.send_message(
-                chat_id=b["client_telegram_id"],
-                text=text,
-                parse_mode="Markdown",
-                reply_markup=actions,
-            )
+            if channel == "telegram":
+                await bot.send_message(
+                    chat_id=internal_id,
+                    text=text_md,
+                    parse_mode="Markdown",
+                    reply_markup=actions,
+                )
+            else:
+                ok = await channel_delivery.send_client_plain_text(internal_id, text_plain)
+                if not ok:
+                    raise RuntimeError("channel delivery failed")
             await mark_reminder_sent(b["id"])
-            logger.info("Sent reminder for booking #%d to user %d",
-                        b["id"], b["client_telegram_id"])
+            logger.info("Sent reminder for booking #%d to user %s (%s)", b["id"], internal_id, channel)
         except Exception:
             logger.exception("Failed to send reminder for booking #%d", b["id"])

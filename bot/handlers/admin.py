@@ -15,10 +15,18 @@ from aiogram import Bot, F, Router, types
 from aiogram.filters import Command
 from aiogram.types import FSInputFile
 
-from bot.models.database import get_booking, get_booking_stats, get_bookings_for_date, get_bookings_for_export
+from bot.models.database import (
+    get_booking,
+    get_booking_stats,
+    get_bookings_for_date,
+    get_bookings_for_export,
+    mark_booking_payment_succeeded,
+)
+from bot.services import channel_delivery
 from bot.services.booking_service import mark_booking_completed, mark_booking_no_show
 from bot.settings import settings
 from bot.utils.config_loader import get_config
+from bot.utils.timezone import now_tz, today_tz
 
 logger = logging.getLogger(__name__)
 router = Router()
@@ -41,13 +49,17 @@ def _is_admin_callback(callback: types.CallbackQuery) -> bool:
 
 
 async def notify_new_booking(booking_id: int, data: dict, user: types.User) -> None:
-    """Send a notification to the admin about a new booking."""
+    """Уведомление о новой записи (основной админ + extra_telegram_chat_ids из YAML)."""
     if not _bot_instance:
         logger.warning("Bot instance not set — cannot send admin notification")
         return
 
+    cfg = get_config()
+    if not cfg.notifications.events.new_booking:
+        return
+
     user_link = f"@{user.username}" if user.username else f"[{user.first_name}](tg://user?id={user.id})"
-    staff_label = get_config().business.staff_label.capitalize()
+    staff_label = cfg.business.staff_label.capitalize()
 
     text = (
         f"🆕 *Новая запись #{booking_id}*\n\n"
@@ -59,14 +71,127 @@ async def notify_new_booking(booking_id: int, data: dict, user: types.User) -> N
         f"🕐 Время: {data['booking_time']}\n"
         f"💰 Стоимость: {data['price']}₽"
     )
+    lid = (data.get("location_id") or "").strip()
+    if lid:
+        loc = cfg.get_location_by_id(lid)
+        if loc:
+            text += f"\n🏬 Точка: {loc.name}"
+
+    for chat_id in cfg.notification_recipient_chat_ids():
+        try:
+            await _bot_instance.send_message(
+                chat_id=chat_id,
+                text=text,
+                parse_mode="Markdown",
+            )
+        except Exception:
+            logger.exception("Failed to send admin notification to %s", chat_id)
+
+
+async def notify_booking_cancelled(booking_id: int) -> None:
+    if not _bot_instance:
+        return
+    cfg = get_config()
+    if not cfg.notifications.events.cancellation:
+        return
+    booking = await get_booking(booking_id)
+    if not booking:
+        return
+    service = cfg.get_service_by_id(booking["service_id"])
+    master = cfg.get_master_by_id(booking["master_id"])
+    staff_label = cfg.business.staff_label.capitalize()
+    text = (
+        f"❌ *Отмена записи #{booking_id}*\n\n"
+        f"💇 {service.name if service else booking['service_id']}\n"
+        f"👩‍🎨 {staff_label}: {master.name if master else booking['master_id']}\n"
+        f"📅 {booking['booking_date']} {booking['booking_time']}"
+    )
+    for chat_id in cfg.notification_recipient_chat_ids():
+        try:
+            await _bot_instance.send_message(chat_id, text, parse_mode="Markdown")
+        except Exception:
+            logger.exception("notify_booking_cancelled chat %s", chat_id)
+
+
+async def notify_booking_rescheduled(
+    booking_id: int,
+    old_date: str,
+    old_time: str,
+    new_date: str,
+    new_time: str,
+) -> None:
+    if not _bot_instance:
+        return
+    cfg = get_config()
+    if not cfg.notifications.events.reschedule:
+        return
+    booking = await get_booking(booking_id)
+    if not booking:
+        return
+    service = cfg.get_service_by_id(booking["service_id"])
+    text = (
+        f"🗓 *Перенос #{booking_id}*\n\n"
+        f"💇 {service.name if service else booking['service_id']}\n"
+        f"Было: {old_date} {old_time}\n"
+        f"Стало: *{new_date} {new_time}*"
+    )
+    for chat_id in cfg.notification_recipient_chat_ids():
+        try:
+            await _bot_instance.send_message(chat_id, text, parse_mode="Markdown")
+        except Exception:
+            logger.exception("notify_booking_rescheduled chat %s", chat_id)
+
+
+async def notify_deposit_paid(booking_id: int, amount_rub: int) -> None:
+    if not _bot_instance:
+        return
+    cfg = get_config()
+    text = f"💳 *Оплата депозита* по записи #{booking_id}\nСумма: {amount_rub}₽"
+    for chat_id in cfg.notification_recipient_chat_ids():
+        try:
+            await _bot_instance.send_message(chat_id, text, parse_mode="Markdown")
+        except Exception:
+            logger.exception("notify_deposit_paid chat %s", chat_id)
+
+
+async def apply_yookassa_webhook_payload(payload: dict) -> bool:
+    """Разбор уведомления YooKassa; при успехе помечает оплату и уведомляет админов."""
+    event = (payload.get("event") or "").strip()
+    obj = payload.get("object")
+    if not isinstance(obj, dict):
+        return False
+    if event != "payment.succeeded":
+        return False
+
+    from bot.services.payment_service import fetch_yookassa_payment, yookassa_configured
+
+    if not yookassa_configured():
+        return False
+
+    payment_id = str(obj.get("id") or "")
+    metadata = obj.get("metadata") or {}
+    bid_raw = metadata.get("booking_id")
+    if not bid_raw or not payment_id:
+        return False
     try:
-        await _bot_instance.send_message(
-            chat_id=settings.admin_chat_id,
-            text=text,
-            parse_mode="Markdown",
-        )
-    except Exception:
-        logger.exception("Failed to send admin notification")
+        booking_id = int(bid_raw)
+    except (TypeError, ValueError):
+        return False
+
+    remote = await fetch_yookassa_payment(payment_id)
+    if remote is None:
+        return False
+    status = getattr(remote, "status", None)
+    if status != "succeeded":
+        return False
+
+    ok = await mark_booking_payment_succeeded(booking_id)
+    if ok:
+        booking = await get_booking(booking_id)
+        amt = int((booking or {}).get("payment_amount_kopeks") or 0)
+        rub = max(1, amt // 100) if amt else get_config().business.deposit_amount
+        await notify_deposit_paid(booking_id, rub)
+    return ok
 
 
 # ── Admin commands ─────────────────────────────────────────────────────────────
@@ -79,7 +204,7 @@ async def cmd_bookings(message: types.Message) -> None:
         await message.answer("⛔ Эта команда доступна только администратору.")
         return
 
-    today = date.today().isoformat()
+    today = today_tz().isoformat()
     bookings = await get_bookings_for_date(today)
     cfg = get_config()
     staff_label = cfg.business.staff_label.capitalize()
@@ -131,7 +256,7 @@ async def cmd_tomorrow(message: types.Message) -> None:
         return
 
     from datetime import timedelta
-    tomorrow = (date.today() + timedelta(days=1)).isoformat()
+    tomorrow = (today_tz() + timedelta(days=1)).isoformat()
     bookings = await get_bookings_for_date(tomorrow)
     cfg = get_config()
     staff_label = cfg.business.staff_label.capitalize()
@@ -204,7 +329,7 @@ async def cmd_export_csv(message: types.Message) -> None:
 
     export_dir = Path("data/exports")
     export_dir.mkdir(parents=True, exist_ok=True)
-    ts = datetime.now().strftime("%Y%m%d-%H%M%S")
+    ts = now_tz().strftime("%Y%m%d-%H%M%S")
     file_path = export_dir / f"bookings-export-{days}d-{ts}.csv"
 
     with file_path.open("w", encoding="utf-8-sig", newline="") as f:
@@ -271,14 +396,12 @@ async def mark_complete(callback: types.CallbackQuery) -> None:
     await callback.message.edit_reply_markup(reply_markup=None)  # type: ignore[union-attr]
 
     booking = await get_booking(booking_id)
-    if booking and _bot_instance:
+    if booking:
         try:
-            await _bot_instance.send_message(
-                chat_id=booking["client_telegram_id"],
-                text=(
-                    "Спасибо за визит! 💚\n"
-                    "Если захотите, можно записаться снова в этом чате."
-                ),
+            await channel_delivery.send_client_plain_text(
+                booking["client_telegram_id"],
+                "Спасибо за визит! 💚\n"
+                "Если захотите, можно записаться снова в этом чате.",
             )
         except Exception:
             logger.exception("Failed to send completion message for booking #%d", booking_id)
@@ -300,14 +423,12 @@ async def mark_no_show(callback: types.CallbackQuery) -> None:
     await callback.message.edit_reply_markup(reply_markup=None)  # type: ignore[union-attr]
 
     booking = await get_booking(booking_id)
-    if booking and _bot_instance:
+    if booking:
         try:
-            await _bot_instance.send_message(
-                chat_id=booking["client_telegram_id"],
-                text=(
-                    "Похоже, сегодня вы не смогли прийти.\n"
-                    "Если хотите, давайте подберём новое удобное время 🙌"
-                ),
+            await channel_delivery.send_client_plain_text(
+                booking["client_telegram_id"],
+                "Похоже, сегодня вы не смогли прийти.\n"
+                "Если хотите, давайте подберём новое удобное время 🙌",
             )
         except Exception:
             logger.exception("Failed to send no-show message for booking #%d", booking_id)

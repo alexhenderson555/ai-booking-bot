@@ -9,7 +9,9 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
+from bot.filters.menu_text import MenuTextEquals
 from bot.models.database import get_booking
+from bot.utils.date_format import format_date as _format_date
 from bot.services.booking_service import (
     SlotUnavailableError,
     cancel_client_booking,
@@ -20,6 +22,7 @@ from bot.services.booking_service import (
 from bot.services.schedule_service import get_available_dates, get_available_slots
 from bot.settings import settings
 from bot.utils.config_loader import get_config
+from bot.utils.timezone import now_tz
 
 router = Router()
 
@@ -29,12 +32,6 @@ class RescheduleStates(StatesGroup):
     choosing_time = State()
 
 
-_DAY_NAMES = {0: "Пн", 1: "Вт", 2: "Ср", 3: "Чт", 4: "Пт", 5: "Сб", 6: "Вс"}
-_MONTH_NAMES = {1: "янв", 2: "фев", 3: "мар", 4: "апр", 5: "мая", 6: "июн", 7: "июл", 8: "авг", 9: "сен", 10: "окт", 11: "ноя", 12: "дек"}
-
-
-def _format_date(d: date) -> str:
-    return f"{_DAY_NAMES[d.weekday()]}, {d.day} {_MONTH_NAMES[d.month]}"
 
 
 def _hours_left(booking: dict) -> float:
@@ -42,7 +39,7 @@ def _hours_left(booking: dict) -> float:
         f"{booking['booking_date']} {booking['booking_time']}",
         "%Y-%m-%d %H:%M",
     )
-    return (booking_dt - datetime.now()).total_seconds() / 3600
+    return (booking_dt - now_tz().replace(tzinfo=None)).total_seconds() / 3600
 
 
 def _is_too_late_for_change(booking: dict) -> bool:
@@ -53,7 +50,7 @@ def _is_too_late_for_change(booking: dict) -> bool:
 # ── Price list ─────────────────────────────────────────────────────────────────
 
 
-@router.message(F.text == "💰 Прайс-лист")
+@router.message(MenuTextEquals("btn_prices"))
 async def show_prices(message: types.Message) -> None:
     cfg = get_config()
     text = f"💰 *Прайс-лист — {cfg.business.name}*\n{cfg.format_price_list()}"
@@ -63,7 +60,7 @@ async def show_prices(message: types.Message) -> None:
 # ── FAQ ────────────────────────────────────────────────────────────────────────
 
 
-@router.message(F.text == "❓ FAQ")
+@router.message(MenuTextEquals("btn_faq"))
 async def show_faq(message: types.Message) -> None:
     cfg = get_config()
     text = f"❓ *Частые вопросы*\n\n{cfg.format_faq()}"
@@ -73,7 +70,7 @@ async def show_faq(message: types.Message) -> None:
 # ── Address & contacts ─────────────────────────────────────────────────────────
 
 
-@router.message(F.text == "📍 Адрес и контакты")
+@router.message(MenuTextEquals("btn_contacts"))
 async def show_contacts(message: types.Message) -> None:
     cfg = get_config()
     b = cfg.business
@@ -84,26 +81,43 @@ async def show_contacts(message: types.Message) -> None:
         val = b.working_hours.get(key)
         wh_lines.append(f"  {label}: {val or 'выходной'}")
 
-    text = (
-        f"📍 *{b.name}*\n\n"
-        f"🏠 Адрес: {b.address}\n"
-        f"📞 Телефон: {b.phone}\n"
-        f"📸 Instagram: {b.instagram}\n\n"
-        f"🕐 *Режим работы:*\n" + "\n".join(wh_lines)
-    )
+    loc_lines: list[str] = []
+    for loc in cfg.locations:
+        addr = loc.address or b.address
+        phone = loc.phone or b.phone
+        loc_lines.append(f"• *{loc.name}*\n  🏠 {addr}\n  📞 {phone}")
+
+    text = f"📍 *{b.name}*\n\n"
+    if loc_lines:
+        text += "🏬 *Точки:*\n" + "\n\n".join(loc_lines) + "\n\n"
+    else:
+        text += f"🏠 Адрес: {b.address}\n"
+        text += f"📞 Телефон: {b.phone}\n"
+    text += f"📸 Instagram: {b.instagram}\n\n"
+    text += f"🕐 *Режим работы:*\n" + "\n".join(wh_lines)
     await message.answer(text, parse_mode="Markdown")
+
+
+@router.message(MenuTextEquals("btn_human"))
+async def show_human_contact(message: types.Message) -> None:
+    from bot.utils.human_contact import format_human_contact_message
+
+    cfg = get_config()
+    txt = format_human_contact_message(cfg, "telegram", markdown=True)
+    await message.answer(txt, parse_mode="Markdown", disable_web_page_preview=True)
 
 
 # ── My bookings ───────────────────────────────────────────────────────────────
 
 
-@router.message(F.text == "📅 Мои записи")
+@router.message(MenuTextEquals("btn_my_bookings"))
 async def show_my_bookings(message: types.Message) -> None:
     user_id = message.from_user.id  # type: ignore[union-attr]
     bookings = await get_upcoming_bookings(user_id)
 
     if not bookings:
-        await message.answer("У вас нет предстоящих записей. Хотите записаться? 📋")
+        btn = get_config().branding.btn_book
+        await message.answer(f"У вас нет предстоящих записей. Хотите записаться? ({btn})")
         return
 
     cfg = get_config()
@@ -154,7 +168,15 @@ async def cancel_existing_booking(callback: types.CallbackQuery) -> None:
 
     success = await cancel_client_booking(booking_id)
     if success:
-        await callback.message.edit_text(f"✅ Запись #{booking_id} отменена.")  # type: ignore[union-attr]
+        from bot.handlers.admin import notify_booking_cancelled
+        from bot.services.payment_service import try_refund_deposit_on_cancel
+
+        refund_note = await try_refund_deposit_on_cancel(booking_id)
+        msg = f"✅ Запись #{booking_id} отменена."
+        if refund_note:
+            msg += refund_note
+        await callback.message.edit_text(msg)  # type: ignore[union-attr]
+        await notify_booking_cancelled(booking_id)
     else:
         await callback.answer("Не удалось отменить запись", show_alert=True)
 
@@ -301,6 +323,9 @@ async def apply_reschedule(callback: types.CallbackQuery, state: FSMContext) -> 
     data = await state.get_data()
     booking_id = data["booking_id"]
     new_date = data["new_booking_date"]
+    prev = await get_booking(booking_id)
+    old_date = prev["booking_date"] if prev else ""
+    old_time = prev["booking_time"] if prev else ""
 
     try:
         updated = await reschedule_client_booking(booking_id, new_date, new_time)
@@ -314,6 +339,9 @@ async def apply_reschedule(callback: types.CallbackQuery, state: FSMContext) -> 
         await callback.message.edit_text(  # type: ignore[union-attr]
             f"✅ Запись #{booking_id} перенесена на {new_date} {new_time}.",
         )
+        from bot.handlers.admin import notify_booking_rescheduled
+
+        await notify_booking_rescheduled(booking_id, old_date, old_time, new_date, new_time)
     await state.clear()
 
 
