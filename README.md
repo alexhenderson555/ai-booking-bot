@@ -1,28 +1,73 @@
 # 🤖 AI Booking Bot for Small Businesses
 
-An AI-powered Telegram bot for beauty salons, barbershops, and other small businesses that need online appointment booking. Built with Python, aiogram 3, and any OpenAI-compatible AI provider (OpenAI, Google Gemini, Groq, Ollama — or no AI at all for testing).
+An AI-powered Telegram bot for **appointment-based businesses**: salons, clinics, studios, consultants, service shops — anyone who books time with staff and needs online scheduling. Built with Python, aiogram 3, and any OpenAI-compatible AI provider (OpenRouter, Groq, Google Gemini, OpenAI, Ollama — or no AI at all for testing).
 
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
 ![aiogram](https://img.shields.io/badge/aiogram-3.x-green)
 ![AI](https://img.shields.io/badge/AI-Multi--Provider-orange)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
+## Структура README (что делает, плюсы, установка, траблшутинг)
+
+| Раздел | Где читать |
+|--------|------------|
+| **Что делает продукт** | Блок **«Возможности продукта»** и **«Features»** ниже |
+| **Преимущества** | Там же + один YAML-конфиг, Telegram/VK/MAX, white-label, панель и аналитика |
+| **Установка** | **Quick Start**, Docker, `tools/setup_demo.py`, раздел **«Продукт, продажи, развёртывание»** |
+| **Траблшутинг** | Раздел **«Траблшутинг»** перед лицензией + `docs/CONTEXT_RESET_GUIDE.md`, `docs/PROJECT_HANDBOOK.md` |
+
+## 🇷🇺 Возможности продукта (кратко)
+
+Ниже — **актуальный** список на русском; детали конфигурации — в `config/salon.yaml` и `.env.example`.
+
+- **Хостинг** — по умолчанию разворачиваем мы на своём сервере (клиент получает готового бота); при желании клиент может хостить сам (VPS/Docker).
+- **Запись в Telegram, VK и MAX** — один сценарий (услуга → мастер → время → подтверждение), настраивается YAML.
+- **Несколько филиалов** — в конфиге блок `locations`, у мастеров опционально `location_id`; при более чем одной точке клиент выбирает адрес перед категорией услуг.
+- **ИИ и FAQ** — ответы из базы в `salon.yaml`; провайдер задаётся через OpenAI-compatible API (см. раздел AI ниже).
+- **Google Calendar** — события записей в календарь владельца (опционально, credentials на сервере).
+- **Напоминания, отмена, перенос** — порог отмены задаётся `CANCELLATION_CUTOFF_HOURS`.
+- **Депозит онлайн (опционально)** — [YooKassa](https://yookassa.ru/): переменные `YOOKASSA_SHOP_ID`, `YOOKASSA_SECRET_KEY`, `YOOKASSA_RETURN_URL`; webhook `POST /api/v1/payments/yookassa` (проксируйте с HTTPS). В конфиге: `deposit_required` / `deposit_amount`.
+- **Локальная панель** — `/?token=…` оперативные записи и KPI, **`/analytics?token=…`** — графики (созданные записи, статусы, загрузка по мастерам), **`/config?token=…`** — правка `salon.yaml` без рестарта.
+- **Уведомления админам** — основной чат из `ADMIN_CHAT_ID` + дополнительные из `notifications.extra_telegram_chat_ids` в YAML; события: новая запись, отмена, перенос.
+- **White-label меню** — блок `branding` в YAML (подписи кнопок главного меню и строка приветствия).
+- **Онлайн-запись с сайта** — `SELF_BOOKING_TOKEN`, страница `/self-book`, API; при нескольких точках в форме выбирается филиал.
+- **Бэкапы БД** — ежедневно в `data/backups/`; экспорт CSV из Telegram-админки (`/export_csv`).
+
+Подробнее о продажах и внедрении: **`docs/PRODUCT_MASTER_PLAYBOOK.md`**, карта проекта: **`docs/PROJECT_HANDBOOK.md`**.
+
 ## ✨ Features
 
-- **🧠 AI-Powered Conversations** — Natural language understanding in Russian via any OpenAI-compatible model (GPT, Gemini, Llama, etc.) or keyword fallback. Clients can ask questions in free text, not just press buttons.
-- **📋 Online Booking** — Full appointment flow: category → service → master → date → time → phone → confirm.
+- **🧠 AI-Powered Conversations** — Natural language understanding in Russian via any OpenAI-compatible model (GPT, Gemini, Llama, etc.) or keyword fallback. Clients can ask questions in free text, not just press buttons. **Inline buttons** for services/times/dates reduce typing.
+- **🎤 Voice Messages** — Users can send voice notes; Whisper transcribes them and processes as text.
+- **📋 Online Booking** — Full appointment flow: category → service → master → date → time → phone → confirm (with optional **branch selection** when multiple `locations` are configured).
+- **🔄 Repeat Booking** — "Как в прошлый раз" — rebook the same service/master from your last visit.
+- **📝 Waitlist** — When no slots are available, users can join a waitlist and get notified when slots open.
+- **⭐ Post-Visit Reviews** — After a completed appointment, users are prompted to rate their experience (1-5 stars).
 - **📅 Smart Scheduling** — Automatically calculates available time slots based on master schedules and existing bookings.
-- **📅 Google Calendar Sync** — Two-way integration: bookings appear in the salon owner's Google Calendar.
+- **📅 Google Calendar Sync** — Two-way integration: bookings appear in the business owner's Google Calendar.
 - **💰 Price List** — Dynamic price catalog from config.
 - **❓ FAQ** — AI answers common questions from the knowledge base.
 - **🔔 Reminders** — Automatic reminder 1 hour before the appointment.
 - **✅ Reminder Actions** — Client can confirm visit or cancel directly from reminder.
 - **🗓 One-Tap Reschedule** — Client can move an active booking to another free slot.
-- **👩‍💼 Admin Panel** — Telegram notifications for new bookings + admin commands.
+- **👩‍💼 Admin Notifications** — Telegram alerts for new bookings, cancellations, and reschedules to **multiple chat IDs** (`ADMIN_CHAT_ID` + optional `notifications.extra_telegram_chat_ids` in YAML).
+- **💳 Optional Deposit (YooKassa)** — Online prepayment link after booking when `deposit_required` is set and YooKassa env vars are configured; HTTP webhook on `/api/v1/payments/yookassa`.
 - **💾 Daily Backups** — Automatic daily SQLite backup to `data/backups/`.
 - **🛡️ Race-Safe Booking** — Double-booking protection on both app and DB levels.
-- **📊 Local Ops Dashboard** — Local web dashboard for today's/tomorrow's load and KPIs.
+- **🚦 Rate Limiting** — Per-user rate limits for messages and AI requests to prevent abuse.
+- **📊 Local Ops Dashboard + Analytics** — Web UI on the bot port: today/tomorrow/week views, **analytics charts** (`/analytics`), and a **YAML editor** (`/config`) — all protected by `ADMIN_DASHBOARD_TOKEN`; edit `config/salon.yaml` without restarting the bot.
+- **📈 Metrics & Sentry** — Optional Sentry error tracking (`SENTRY_DSN`) and internal metrics logging (hourly summaries).
+- **🎨 Branding / White-label** — Customize main menu button labels and welcome line via `branding` in `salon.yaml`.
 - **⚙️ Config-Driven** — All business data in a single YAML file. Clone, edit config, deploy for a new client.
+- **🌐 Webhook Mode** — Optional webhook support instead of polling for lower latency (`WEBHOOK_URL`).
+- **💬 VK & MAX (optional)** — Same AI + booking tools via [VK community bot](https://dev.vk.com/) (`VK_GROUP_TOKEN`) and [Messenger MAX](https://dev.max.ru/) (`MAX_BOT_TOKEN`). **Main menu** buttons use the same labels as in Telegram (VK: reply keyboard; MAX: inline callbacks) so the booking flow matches. Reminders on VK/MAX are plain text (confirm/cancel via chat).
+
+## 📘 Продукт, продажи, развёртывание
+
+Полный **playbook для тебя и для разговора с клиентом** — что продавать, как искать лиды, как вести диалог, честный список функций: **`docs/PRODUCT_MASTER_PLAYBOOK.md`**.
+
+**Карта проекта, роли демо (лендинг vs Telegram), навигация по `docs/`:** **`docs/PROJECT_HANDBOOK.md`**.  
+**Памятка после сброса контекста (продукт, деплой, REG.RU, VPS, env):** **`docs/CONTEXT_RESET_GUIDE.md`**.
 
 ## 🚀 Quick Start
 
@@ -52,6 +97,15 @@ cp .env.example .env
 #   OPENAI_API_KEY=your_key
 ```
 
+**Демо для ручного теста** (отдельный YAML и БД, не трогает `config/salon.yaml`):
+
+```bash
+python tools/setup_demo.py
+# в .env подставьте TELEGRAM_BOT_TOKEN и ADMIN_CHAT_ID
+```
+
+В **`config/salon.demo.yaml`** задан пример **салона красоты «Локон»** (стрижка, окрашивание, маникюр; три мастера). Подробнее: **`docs/DEMO_SETUP.md`**.
+
 ### 3. Customize business config
 
 Edit `config/salon.yaml` — add your services, staff, schedule, and FAQ.
@@ -68,27 +122,68 @@ python -m bot.main
 docker-compose up -d
 ```
 
+### Tests (optional)
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+# с покрытием пакета bot (порог как в CI):
+pytest tests/ --cov=bot --cov-report=term-missing --cov-fail-under=18
+```
+
+On GitHub, **CI** runs tests **with coverage** (`pytest-cov`) on push to `main` / `master`. Подробнее о том, что покрыто и что нет — **`docs/PRODUCT_MASTER_PLAYBOOK.md`** (раздел про тесты).
+
+### Production notes
+
+- **FSM storage:** by default **in-memory** (one process). Set **`REDIS_URL`** (see `.env.example`) to use **Redis** — required if you run **multiple bot processes** or want dialog state to survive restarts. `docker-compose` includes a **redis** service and sets `REDIS_URL` for the `bot` service.
+- **Secrets:** set **`ADMIN_DASHBOARD_TOKEN`** before exposing the local ops dashboard; keep `.env` off the server image if you inject env at runtime. For YooKassa deposits, configure **`YOOKASSA_*`** and register the HTTPS webhook URL **`/api/v1/payments/yookassa`** in the YooKassa merchant UI.
+- **Data:** persist the **`data/`** volume (SQLite) and rely on the built-in daily backup job or external snapshots.
+- **Proxy:** if Telegram is unreachable, set **`BOT_PROXY_URL`** (see `.env.example`).
+
+### Finding paying clients (B2B)
+
+See **`docs/CLIENT_OUTREACH.md`** — niches, channels, pitch, simple pricing ideas (RU).
+
+The **`landing/`** site (`index.html`, **RU**) is a ready-made sales page: features (slots, reminders, calendar, branches, dashboard/analytics, optional deposit), comparison table, pricing tiers, trust + “first week” checklist, FAQ, and links to **`landing/privacy.html`** and **`landing/terms.html`**. Replace placeholder prices, `mailto:`, and legal drafts before production. Also set **`YOUR_DOMAIN`** in **`landing/robots.txt`** and **`landing/sitemap.xml`**, and review **`landing/.well-known/security.txt`**. Launch checklist (RU): **`docs/SALES_LAUNCH_CHECKLIST.md`**. Deploy static landing to **Cloudflare Pages**: **`docs/DEPLOY_CLOUDFLARE_PAGES.md`**. Validate local `href` targets: **`python tools/check_landing_links.py`**.
+
 ## 📁 Project Structure
 
 ```
 ai-booking-bot/
 ├── bot/
-│   ├── main.py                 # Entry point
+│   ├── main.py                 # Entry point (polling or webhook)
 │   ├── settings.py             # Environment config
 │   ├── handlers/
 │   │   ├── start.py            # /start command
 │   │   ├── booking.py          # Multi-step booking FSM
 │   │   ├── catalog.py          # Prices, FAQ, contacts, my bookings
 │   │   ├── faq.py              # AI-powered free-text handler
+│   │   ├── ai_callbacks.py     # Inline button callbacks from AI chat
+│   │   ├── voice.py            # Voice message handler (Whisper)
+│   │   ├── reviews.py          # Post-visit review collection
 │   │   └── admin.py            # Admin notifications & commands
+│   ├── keyboards/
+│   │   ├── ai_inline.py        # Inline keyboards for AI responses
+│   │   ├── booking.py          # Booking flow keyboards
+│   │   └── menu.py             # Main menu keyboard
+│   ├── middlewares/
+│   │   └── rate_limit.py       # Per-user rate limiting
+│   ├── filters/
+│   │   └── menu_text.py        # White-label aware menu text filters
 │   ├── services/
 │   │   ├── ai_service.py       # OpenAI integration
+│   │   ├── ai_chat.py          # Chat completion with tool calls
+│   │   ├── ai_tools.py         # AI tool definitions and execution
 │   │   ├── booking_service.py  # Booking business logic
 │   │   ├── schedule_service.py # Time slot calculation
 │   │   ├── gcal_service.py     # Google Calendar sync
-│   │   └── reminder_service.py # Appointment reminders
+│   │   ├── reminder_service.py # Appointment reminders
+│   │   ├── dashboard_service.py # aiohttp: dashboard, self-book, demo-chat, YooKassa webhook
+│   │   ├── sentry_service.py   # Sentry error tracking (optional)
+│   │   ├── metrics_service.py  # Internal metrics logging
+│   │   └── payment_service.py  # YooKassa payment creation (optional)
 │   ├── models/
-│   │   └── database.py         # SQLite schema & CRUD
+│   │   └── database.py         # SQLite schema & CRUD (bookings, waitlist, reviews)
 │   └── utils/
 │       └── config_loader.py    # YAML config parser
 ├── config/
@@ -96,7 +191,13 @@ ai-booking-bot/
 │   └── prompts/
 │       └── system_prompt.txt   # AI system prompt template
 ├── data/                       # SQLite database (auto-created)
+├── docs/
+│   ├── CLIENT_OUTREACH.md      # How to find B2B clients (service businesses) (RU)
+│   └── SALES_LAUNCH_CHECKLIST.md # Pre-launch checklist (RU)
+├── landing/                    # Static product landing (no build; see landing/README.md)
+├── tests/                      # pytest (schedule, booking mocks)
 ├── requirements.txt
+├── requirements-dev.txt        # pytest (optional)
 ├── Dockerfile
 ├── docker-compose.yml
 ├── .env.example
@@ -109,7 +210,7 @@ All business data lives in `config/salon.yaml`:
 
 ```yaml
 business:
-  name: "Your Salon Name"
+  name: "Your Business Name"
   address: "123 Main St"
   phone: "+7 900 123-45-67"
 
@@ -161,9 +262,12 @@ ADMIN_DASHBOARD_TOKEN=your_secret_token
 Open in browser:
 `http://127.0.0.1:8787/?token=your_secret_token`
 
+On a VPS with Nginx + TLS (`deploy/vps/install.sh your-api.domain`), use **`https://your-api.domain/?token=your_secret_token`** — Nginx must proxy all paths to `127.0.0.1:8787` (`deploy/vps/nginx-api.conf`). Older installs with only `/health` + demo-chat: run **`deploy/vps/upgrade-nginx-full-proxy.sh`** (uses **`patch_nginx_full_proxy.py`** when Let’s Encrypt is already configured). Details: **`deploy/vps/README.md`**.
+
 Dashboard views:
 - `today` — KPIs + today/tomorrow tables
 - `week` — 7-day staff calendar with status colors
+- `analytics` — `/analytics?token=...` charts (30-day trends, status mix, load by staff)
 
 ## 🧩 V1 Template Pack (Multi-service)
 
@@ -258,7 +362,7 @@ API endpoints for web/app clients (same token in query):
 
 - `GET /api/v1/meta?token=...`
 - `GET /api/v1/slots?token=...&service_id=...&master_id=...&date=YYYY-MM-DD`
-- `POST /api/v1/bookings?token=...`
+- `POST /api/v1/bookings?token=...` (JSON body may include `location_id` when multiple branches are configured)
 
 ## 🧠 AI Provider Setup
 
@@ -272,22 +376,24 @@ Leave `OPENAI_API_KEY` empty. The bot will use **keyword-based intent detection*
 OPENAI_API_KEY=
 ```
 
-### Option 1: 🌟 Google Gemini (recommended for free testing)
+### Option 1: OpenRouter (free models — default in `.env.example`)
 
-**Free tier:** 15 requests/min, 1500 requests/day. More than enough for a small salon.
+[OpenRouter](https://openrouter.ai/) routes requests to available **free** models. Set `OPENAI_MODEL=openrouter/free` or pick a specific free model (e.g. `meta-llama/...:free`) from their catalog.
 
-1. Go to [Google AI Studio](https://aistudio.google.com/apikey) and create a free API key
+1. Create a key at [openrouter.ai/keys](https://openrouter.ai/keys)
 2. Set in `.env`:
 
 ```env
-OPENAI_API_KEY=your_gemini_api_key
-OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
-OPENAI_MODEL=gemini-2.0-flash
+OPENAI_API_KEY=your_openrouter_key
+OPENAI_BASE_URL=https://openrouter.ai/api/v1
+OPENAI_MODEL=openrouter/free
 ```
 
-### Option 2: Groq (free, ultra-fast inference)
+Optional (attribution on OpenRouter leaderboards): `OPENROUTER_HTTP_REFERER`, `OPENROUTER_APP_TITLE` — see `.env.example`.
 
-**Free tier:** 30 requests/min with Llama 3.3 70B. Fastest inference provider.
+### Option 2: Groq (free, fast)
+
+**Models:** pick any id from [Groq models](https://console.groq.com/docs/models), or use **`OPENAI_MODEL=auto`** — the bot calls Groq’s `/v1/models` once and picks a suitable chat model (no hardcoded name).
 
 1. Go to [Groq Console](https://console.groq.com/keys) and create a free API key
 2. Set in `.env`:
@@ -295,10 +401,20 @@ OPENAI_MODEL=gemini-2.0-flash
 ```env
 OPENAI_API_KEY=your_groq_api_key
 OPENAI_BASE_URL=https://api.groq.com/openai/v1
-OPENAI_MODEL=llama-3.3-70b-versatile
+OPENAI_MODEL=auto
 ```
 
-### Option 3: Ollama (100% local, 100% free)
+### Option 3: 🌟 Google Gemini (free tier)
+
+**Free tier:** subject to Google quotas — see [Google AI Studio](https://aistudio.google.com/apikey).
+
+```env
+OPENAI_API_KEY=your_gemini_api_key
+OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+OPENAI_MODEL=gemini-2.5-flash
+```
+
+### Option 4: Ollama (100% local, 100% free)
 
 Run AI models on your own machine. No data leaves your computer.
 
@@ -312,7 +428,7 @@ OPENAI_BASE_URL=http://localhost:11434/v1
 OPENAI_MODEL=llama3
 ```
 
-### Option 4: OpenAI (paid, best quality)
+### Option 5: OpenAI (paid, best quality)
 
 GPT-4o-mini is very cheap (~$0.15/1M input tokens).
 
@@ -330,6 +446,8 @@ OPENAI_MODEL=gpt-4o-mini
 4. Download `credentials.json` to `config/credentials.json`
 5. On first run, the bot will open a browser for OAuth consent
 6. After authorization, a `token.json` will be saved automatically
+
+**Пошагово на русском** (экран согласия, test users, тип «Desktop»): **`docs/GOOGLE_CALENDAR_SETUP.md`**
 
 ## 🤖 Bot Commands
 
@@ -355,8 +473,8 @@ User → Telegram → aiogram Bot Handler → Intent Detection (AI or Keywords)
                               │                 │
                     ┌─────────┼─────────┐       │
                     ↓         ↓         ↓       ↓
-                SQLite    Calendar   Admin    Gemini / Groq /
-                  DB       Sync     Notify   Ollama / OpenAI
+                SQLite    Calendar   Admin    OpenRouter / Groq /
+                  DB       Sync     Notify   Gemini / Ollama / OpenAI
 ```
 
 ## 💡 For New Clients
@@ -373,10 +491,26 @@ To deploy for a new client:
 
 ## 📊 Cost
 
-- **AI API**: **$0** with Gemini / Groq / Ollama, or ~$2-5/month with OpenAI
+- **AI API**: **$0** with OpenRouter free tier / Groq / Gemini / Ollama, or ~$2-5/month with OpenAI
 - **Hosting**: $5-10/month on any VPS (or free on home server with Ollama)
 - **Telegram API**: Free
 - **Google Calendar API**: Free (within quota)
+
+## Траблшутинг
+
+| Симптом | Что проверить |
+|---------|----------------|
+| Бот молчит / нет ответа | `TELEGRAM_BOT_TOKEN`, сеть, `BOT_PROXY_URL`, `TELEGRAM_HTTP_TIMEOUT` |
+| ИИ не отвечает | `OPENAI_API_KEY`, `OPENAI_BASE_URL`, лимиты провайдера; без ключа — шаблонный режим |
+| Ошибка календаря | `config/credentials.json`, OAuth, квоты Google Calendar API |
+| `database is locked` | Один процесс на SQLite; не держать файл БД открытым в других программах |
+| Демо-чат: «Неверный токен» | `DEMO_CHAT_SECRET`, `demo-chat.local.js`, кэш `?v=` в `landing/index.html` |
+| CORS у демо-чата | `DEMO_CHAT_CORS_ORIGIN` на стороне API |
+| Панель `/config` | `ADMIN_DASHBOARD_TOKEN`, URL и HTTPS |
+| YooKassa | Webhook `/api/v1/payments/yookassa`, секреты в ЛК |
+| После деплоя старое поведение | Перезапуск сервиса, venv и `pip install -r requirements.txt` |
+
+Подробнее: **`docs/CONTEXT_RESET_GUIDE.md`**.
 
 ## 📄 License
 
@@ -385,7 +519,7 @@ MIT
 ## 🛠️ Built With
 
 - [aiogram 3](https://docs.aiogram.dev/) — Async Telegram bot framework
-- [OpenAI-compatible API](https://platform.openai.com/docs) — GPT, Gemini, Groq, Ollama for NLU
+- [OpenAI-compatible API](https://platform.openai.com/docs) — GPT, OpenRouter, Groq, Gemini, Ollama for NLU
 - [aiosqlite](https://github.com/omnilib/aiosqlite) — Async SQLite
 - [Google Calendar API](https://developers.google.com/calendar) — Calendar sync
 - [APScheduler](https://apscheduler.readthedocs.io/) — Task scheduling
