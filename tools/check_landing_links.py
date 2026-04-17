@@ -31,6 +31,10 @@ def main() -> int:
             rel = m.group(1).strip()
             if not rel or rel.startswith("data:"):
                 continue
+            # Absolute site-root paths (e.g. "/", "/audit/") refer to the
+            # deployed site layout, not a local file in the repo.
+            if rel.startswith("/"):
+                continue
             target = (html_path.parent / rel).resolve()
             try:
                 target.relative_to(ROOT)

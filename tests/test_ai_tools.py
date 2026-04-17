@@ -50,6 +50,9 @@ class TestToolDefinitions:
             "cancel_booking",
             "get_available_dates",
             "reschedule_booking",
+            "get_last_booking",
+            "add_to_waitlist",
+            "get_my_waitlist",
         }
         assert expected == names
 
