@@ -1,0 +1,96 @@
+# Демо: салон красоты — отдельная БД через .env.demo → CONFIG_PATH
+business:
+  name: Салон красоты «Локон»
+  description: Стрижки, окрашивание, маникюр — демо для теста бота
+  staff_label: мастер
+  booking_mode: exclusive
+  slot_buffer_min: 10
+  address: г. Москва, ул. Примерная, д. 1
+  phone: +7 900 000-00-01
+  instagram: '@salon_lokon_demo'
+  working_hours:
+    mon: 09:00-21:00
+    tue: 09:00-21:00
+    wed: 09:00-21:00
+    thu: 09:00-21:00
+    fri: 09:00-21:00
+    sat: 10:00-19:00
+    sun: null
+
+staff:
+  - id: master_anna
+    name: Анна
+    specializations:
+      - Стрижка
+      - Окрашивание
+    schedule:
+      mon: 09:00-18:00
+      tue: 09:00-18:00
+      wed: 09:00-18:00
+      thu: 09:00-18:00
+      fri: 09:00-18:00
+      sat: 10:00-17:00
+      sun: null
+  - id: master_maria
+    name: Мария
+    specializations:
+      - Маникюр
+    schedule:
+      mon: 10:00-20:00
+      tue: 10:00-20:00
+      wed: 10:00-20:00
+      thu: 10:00-20:00
+      fri: 10:00-20:00
+      sat: 10:00-18:00
+      sun: null
+  - id: master_ivan
+    name: Иван
+    specializations:
+      - Стрижка
+    schedule:
+      mon: 12:00-21:00
+      tue: 12:00-21:00
+      wed: 12:00-21:00
+      thu: 12:00-21:00
+      fri: 12:00-21:00
+      sat: 10:00-19:00
+      sun: null
+
+services:
+  - id: haircut_std
+    name: Стрижка женская
+    duration_min: 60
+    price: 2500
+    category: Стрижка
+  - id: haircut_men
+    name: Стрижка мужская
+    duration_min: 45
+    price: 1800
+    category: Стрижка
+  - id: color_full
+    name: Окрашивание в один тон
+    duration_min: 120
+    price: 5500
+    category: Окрашивание
+  - id: manicure_classic
+    name: Маникюр классический
+    duration_min: 90
+    price: 2200
+    category: Маникюр
+
+human_contact:
+  telegram: https://t.me/example_salon_admin
+  vk: https://vk.com/example_salon
+  max_phone: "+7 900 000-00-01"
+
+faq:
+  - q: Как записаться в салон?
+    a: Нажмите «Записаться» в меню или напишите, что хотите записаться — бот проведёт по шагам.
+  - q: Можно отменить запись?
+    a: Да, в разделе «Мои записи» до времени, указанного в правилах салона (см. отмена за N часов).
+
+booking_form:
+  - id: wishes
+    label: Пожелания к визиту
+    type: text
+    required: false

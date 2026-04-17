@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import json
 from datetime import date, datetime
 from typing import Optional
 
@@ -21,28 +20,16 @@ from bot.models.database import (
 )
 from bot.services.schedule_service import get_available_slots, get_available_dates
 from bot.services.gcal_service import create_event as gcal_create_event, delete_event as gcal_delete_event, is_enabled as gcal_enabled
+from bot.utils.booking_notes import parse_requested_units
 from bot.utils.config_loader import get_config
+from bot.utils.telegram_format import escape_markdown_v1
+from bot.utils.timezone import _tz
 
 logger = logging.getLogger(__name__)
 
 
 class SlotUnavailableError(ValueError):
     """Raised when selected slot becomes unavailable before confirmation."""
-
-
-def _requested_units(notes: str | None) -> int:
-    """Infer requested slot units for capacity-based booking flows."""
-    if not notes:
-        return 1
-    try:
-        payload = json.loads(notes)
-        for key in ("ticket_qty", "party_size", "participants"):
-            value = payload.get(key)
-            if value is not None and str(value).strip().isdigit():
-                return max(1, int(str(value).strip()))
-    except Exception:
-        return 1
-    return 1
 
 
 async def book_appointment(
@@ -55,6 +42,7 @@ async def book_appointment(
     first_name: str | None = None,
     notes: str | None = None,
     custom_price: int | None = None,
+    location_id: str = "",
 ) -> int:
     """Create a booking after final confirmation.
 
@@ -74,7 +62,7 @@ async def book_appointment(
         target_date,
         service.duration_min,
         service_id=service_id,
-        requested_units=_requested_units(notes),
+        requested_units=parse_requested_units(notes),
     )
     if booking_time not in available_slots:
         raise SlotUnavailableError("Selected slot is no longer available")
@@ -91,6 +79,7 @@ async def book_appointment(
             duration_min=service.duration_min,
             price=custom_price if custom_price is not None else service.price,
             notes=notes,
+            location_id=location_id,
         )
     except BookingConflictError as exc:
         raise SlotUnavailableError("Selected slot is no longer available") from exc
@@ -101,6 +90,7 @@ async def book_appointment(
             master_name = master.name if master else master_id
             client_name = first_name or f"Клиент #{telegram_id}"
 
+            loc_addr = cfg.resolve_location_address(location_id or None)
             event_id = await gcal_create_event(
                 summary=f"{service.name} – {client_name}",
                 description=(
@@ -112,7 +102,7 @@ async def book_appointment(
                 ),
                 start_datetime=start_dt,
                 duration_min=service.duration_min,
-                location=cfg.business.address,
+                location=loc_addr,
             )
             if event_id:
                 await set_google_event_id(booking_id, event_id)
@@ -162,7 +152,7 @@ async def reschedule_client_booking(
         target_date,
         service.duration_min,
         service_id=booking["service_id"],
-        requested_units=_requested_units(booking.get("notes")),
+        requested_units=parse_requested_units(booking.get("notes")),
     )
     if booking_time not in available_slots:
         raise SlotUnavailableError("Selected slot is no longer available")
@@ -183,6 +173,7 @@ async def reschedule_client_booking(
 
             master = cfg.get_master_by_id(booking["master_id"])
             start_dt = datetime.strptime(f"{booking_date} {booking_time}", "%Y-%m-%d %H:%M")
+            loc_addr = cfg.resolve_location_address(booking.get("location_id") or None)
             event_id = await gcal_create_event(
                 summary=f"{service.name} – Клиент #{booking['client_telegram_id']}",
                 description=(
@@ -193,7 +184,7 @@ async def reschedule_client_booking(
                 ),
                 start_datetime=start_dt,
                 duration_min=service.duration_min,
-                location=cfg.business.address,
+                location=loc_addr,
             )
             if event_id:
                 await set_google_event_id(booking_id, event_id)
@@ -225,10 +216,10 @@ def format_booking_summary(
     staff_label = get_config().business.staff_label.capitalize()
     return (
         f"📋 *Ваша запись:*\n\n"
-        f"💇 Услуга: {service_name}\n"
-        f"👩‍🎨 {staff_label}: {master_name}\n"
-        f"📅 Дата: {booking_date}\n"
-        f"🕐 Время: {booking_time}\n"
+        f"💇 Услуга: {escape_markdown_v1(service_name)}\n"
+        f"👩‍🎨 {staff_label}: {escape_markdown_v1(master_name)}\n"
+        f"📅 Дата: {escape_markdown_v1(booking_date)}\n"
+        f"🕐 Время: {escape_markdown_v1(booking_time)}\n"
         f"⏱ Длительность: {duration_min} мин\n"
         f"💰 Стоимость: {price}₽"
     )

@@ -7,9 +7,16 @@ from datetime import date, datetime
 from aiogram import F, Router, types
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from bot.filters.menu_text import MenuTextEquals
+from bot.keyboards.booking import (
+    BookingActionCB,
+    RescheduleDateCB,
+    RescheduleTimeCB,
+    build_booking_actions_keyboard,
+    build_reschedule_date_keyboard,
+    build_reschedule_time_keyboard,
+)
 from bot.models.database import get_booking
 from bot.utils.date_format import format_date as _format_date
 from bot.services.booking_service import (
@@ -135,20 +142,16 @@ async def show_my_bookings(message: types.Message) -> None:
         )
         text += f"\n🔢 Номер записи: #{b['id']}"
 
-        buttons = InlineKeyboardMarkup(
-            inline_keyboard=[
-                [
-                    InlineKeyboardButton(text="🗓 Перенести", callback_data=f"resch_bk:{b['id']}"),
-                    InlineKeyboardButton(text="❌ Отменить", callback_data=f"cancel_bk:{b['id']}"),
-                ]
-            ]
+        await message.answer(
+            text,
+            parse_mode="Markdown",
+            reply_markup=build_booking_actions_keyboard(b["id"]),
         )
-        await message.answer(text, parse_mode="Markdown", reply_markup=buttons)
 
 
-@router.callback_query(F.data.startswith("cancel_bk:"))
-async def cancel_existing_booking(callback: types.CallbackQuery) -> None:
-    booking_id = int(callback.data.split(":", 1)[1])  # type: ignore[union-attr]
+@router.callback_query(BookingActionCB.filter(F.action == "cancel"))
+async def cancel_existing_booking(callback: types.CallbackQuery, callback_data: BookingActionCB) -> None:
+    booking_id = callback_data.booking_id
     booking = await get_booking(booking_id)
 
     if not booking:
@@ -181,9 +184,9 @@ async def cancel_existing_booking(callback: types.CallbackQuery) -> None:
         await callback.answer("Не удалось отменить запись", show_alert=True)
 
 
-@router.callback_query(F.data.startswith("confirm_bk:"))
-async def confirm_existing_booking(callback: types.CallbackQuery) -> None:
-    booking_id = int(callback.data.split(":", 1)[1])  # type: ignore[union-attr]
+@router.callback_query(BookingActionCB.filter(F.action == "confirm"))
+async def confirm_existing_booking(callback: types.CallbackQuery, callback_data: BookingActionCB) -> None:
+    booking_id = callback_data.booking_id
     booking = await get_booking(booking_id)
 
     if not booking:
@@ -200,9 +203,13 @@ async def confirm_existing_booking(callback: types.CallbackQuery) -> None:
     await callback.message.edit_reply_markup(reply_markup=None)  # type: ignore[union-attr]
 
 
-@router.callback_query(F.data.startswith("resch_bk:"))
-async def start_reschedule_flow(callback: types.CallbackQuery, state: FSMContext) -> None:
-    booking_id = int(callback.data.split(":", 1)[1])  # type: ignore[union-attr]
+@router.callback_query(BookingActionCB.filter(F.action == "resch"))
+async def start_reschedule_flow(
+    callback: types.CallbackQuery,
+    callback_data: BookingActionCB,
+    state: FSMContext,
+) -> None:
+    booking_id = callback_data.booking_id
     booking = await get_booking(booking_id)
 
     if not booking:
@@ -229,21 +236,10 @@ async def start_reschedule_flow(callback: types.CallbackQuery, state: FSMContext
         await callback.answer("Не удалось определить услугу для переноса.", show_alert=True)
         return
 
-    dates = get_available_dates(booking["master_id"], days_ahead=14)
+    dates = get_available_dates(booking["master_id"], days_ahead=get_config().business.booking_days_ahead)
     if not dates:
         await callback.answer("Нет доступных дат для переноса.", show_alert=True)
         return
-
-    buttons: list[list[InlineKeyboardButton]] = []
-    row: list[InlineKeyboardButton] = []
-    for d in dates:
-        row.append(InlineKeyboardButton(text=_format_date(d), callback_data=f"resch_date:{d.isoformat()}"))
-        if len(row) == 3:
-            buttons.append(row)
-            row = []
-    if row:
-        buttons.append(row)
-    buttons.append([InlineKeyboardButton(text="❌ Отмена", callback_data="resch_cancel")])
 
     await state.set_state(RescheduleStates.choosing_date)
     await state.update_data(
@@ -254,13 +250,17 @@ async def start_reschedule_flow(callback: types.CallbackQuery, state: FSMContext
     )
     await callback.message.edit_text(  # type: ignore[union-attr]
         "🗓 Выберите новую дату:",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+        reply_markup=build_reschedule_date_keyboard(dates),
     )
 
 
-@router.callback_query(RescheduleStates.choosing_date, F.data.startswith("resch_date:"))
-async def choose_reschedule_date(callback: types.CallbackQuery, state: FSMContext) -> None:
-    date_str = callback.data.split(":", 1)[1]  # type: ignore[union-attr]
+@router.callback_query(RescheduleStates.choosing_date, RescheduleDateCB.filter())
+async def choose_reschedule_date(
+    callback: types.CallbackQuery,
+    callback_data: RescheduleDateCB,
+    state: FSMContext,
+) -> None:
+    date_str = callback_data.date_str
     data = await state.get_data()
     target_date = date.fromisoformat(date_str)
     slots = await get_available_slots(
@@ -273,23 +273,11 @@ async def choose_reschedule_date(callback: types.CallbackQuery, state: FSMContex
         await callback.answer("На эту дату нет свободного времени.", show_alert=True)
         return
 
-    buttons: list[list[InlineKeyboardButton]] = []
-    row: list[InlineKeyboardButton] = []
-    for slot in slots:
-        row.append(InlineKeyboardButton(text=slot, callback_data=f"resch_time:{slot}"))
-        if len(row) == 4:
-            buttons.append(row)
-            row = []
-    if row:
-        buttons.append(row)
-    buttons.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="resch_back_dates")])
-    buttons.append([InlineKeyboardButton(text="❌ Отмена", callback_data="resch_cancel")])
-
     await state.update_data(new_booking_date=date_str)
     await callback.message.edit_text(  # type: ignore[union-attr]
         f"Дата: *{_format_date(target_date)}*\n\nВыберите новое время:",
         parse_mode="Markdown",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+        reply_markup=build_reschedule_time_keyboard(slots),
     )
     await state.set_state(RescheduleStates.choosing_time)
 
@@ -297,29 +285,22 @@ async def choose_reschedule_date(callback: types.CallbackQuery, state: FSMContex
 @router.callback_query(RescheduleStates.choosing_time, F.data == "resch_back_dates")
 async def back_to_reschedule_dates(callback: types.CallbackQuery, state: FSMContext) -> None:
     data = await state.get_data()
-    dates = get_available_dates(data["master_id"], days_ahead=14)
-
-    buttons: list[list[InlineKeyboardButton]] = []
-    row: list[InlineKeyboardButton] = []
-    for d in dates:
-        row.append(InlineKeyboardButton(text=_format_date(d), callback_data=f"resch_date:{d.isoformat()}"))
-        if len(row) == 3:
-            buttons.append(row)
-            row = []
-    if row:
-        buttons.append(row)
-    buttons.append([InlineKeyboardButton(text="❌ Отмена", callback_data="resch_cancel")])
+    dates = get_available_dates(data["master_id"], days_ahead=get_config().business.booking_days_ahead)
 
     await callback.message.edit_text(  # type: ignore[union-attr]
         "🗓 Выберите новую дату:",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+        reply_markup=build_reschedule_date_keyboard(dates),
     )
     await state.set_state(RescheduleStates.choosing_date)
 
 
-@router.callback_query(RescheduleStates.choosing_time, F.data.startswith("resch_time:"))
-async def apply_reschedule(callback: types.CallbackQuery, state: FSMContext) -> None:
-    new_time = callback.data.split(":", 1)[1]  # type: ignore[union-attr]
+@router.callback_query(RescheduleStates.choosing_time, RescheduleTimeCB.filter())
+async def apply_reschedule(
+    callback: types.CallbackQuery,
+    callback_data: RescheduleTimeCB,
+    state: FSMContext,
+) -> None:
+    new_time = callback_data.time_str
     data = await state.get_data()
     booking_id = data["booking_id"]
     new_date = data["new_booking_date"]

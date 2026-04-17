@@ -1,8 +1,9 @@
-aiogram==3.15.0
+aiogram==3.27.0
 openai==1.61.0
+anthropic>=0.45.0,<1
 aiosqlite==0.20.0
 pyyaml==6.0.2
-pydantic==2.9.2
+pydantic>=2.11.0,<2.13
 pydantic-settings==2.7.1
 python-dotenv==1.0.1
 google-api-python-client==2.160.0
@@ -11,3 +12,8 @@ google-auth-oauthlib==1.2.1
 apscheduler==3.11.0
 aiohttp-socks==0.11.0
 aiohttp==3.10.11
+redis[hiredis]>=5.0.0,<6
+vkbottle>=4.4.0,<5
+maxapi-sdk>=0.13.0
+yookassa>=3.0.0,<4
+sentry-sdk>=2.0.0,<3

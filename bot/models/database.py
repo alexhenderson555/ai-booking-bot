@@ -5,6 +5,7 @@ Tables:
     bookings  — Appointment records with status tracking.
 """
 
+# Implements BookingDatabase protocol (see db_protocol.py)
 from __future__ import annotations
 
 import aiosqlite
@@ -62,11 +63,37 @@ CREATE TABLE IF NOT EXISTS bookings (
     created_at            TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS waitlist (
+    id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+    client_telegram_id    INTEGER NOT NULL REFERENCES clients(telegram_id),
+    service_id            TEXT NOT NULL,
+    master_id             TEXT NOT NULL,
+    preferred_date        TEXT,           -- YYYY-MM-DD (optional, null = any date)
+    created_at            TEXT NOT NULL DEFAULT (datetime('now')),
+    notified_at           TEXT,           -- when we sent slot-available notification
+    status                TEXT NOT NULL DEFAULT 'waiting'  -- waiting, notified, booked, cancelled
+);
+
+CREATE TABLE IF NOT EXISTS reviews (
+    id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+    booking_id            INTEGER NOT NULL REFERENCES bookings(id),
+    client_telegram_id    INTEGER NOT NULL REFERENCES clients(telegram_id),
+    rating                INTEGER NOT NULL,  -- 1-5 stars
+    comment               TEXT,
+    created_at            TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE INDEX IF NOT EXISTS idx_bookings_date_master
     ON bookings(booking_date, master_id);
 
 CREATE INDEX IF NOT EXISTS idx_bookings_client
     ON bookings(client_telegram_id);
+
+CREATE INDEX IF NOT EXISTS idx_waitlist_master_date
+    ON waitlist(master_id, preferred_date);
+
+CREATE INDEX IF NOT EXISTS idx_reviews_booking
+    ON reviews(booking_id);
 """
 
 
@@ -353,6 +380,22 @@ async def get_client_bookings(
         )
     rows = await cur.fetchall()
     return [dict(r) for r in rows]
+
+
+async def get_last_completed_booking(telegram_id: int) -> dict | None:
+    """Get the most recent completed booking for a client (for repeat booking)."""
+    db = await get_db()
+    cur = await db.execute(
+        """
+        SELECT * FROM bookings
+        WHERE client_telegram_id = ? AND status IN (?, ?)
+        ORDER BY booking_date DESC, booking_time DESC
+        LIMIT 1
+        """,
+        (telegram_id, BookingStatus.CONFIRMED, BookingStatus.COMPLETED),
+    )
+    row = await cur.fetchone()
+    return dict(row) if row else None
 
 
 async def set_google_event_id(booking_id: int, event_id: str) -> None:
@@ -692,5 +735,222 @@ async def get_bookings_for_slot(
             """,
             (booking_date, booking_time, master_id, BookingStatus.CONFIRMED),
         )
+    rows = await cur.fetchall()
+    return [dict(r) for r in rows]
+
+
+# ── Waitlist operations ────────────────────────────────────────────────────────
+
+
+class WaitlistStatus(str, Enum):
+    WAITING = "waiting"
+    NOTIFIED = "notified"
+    BOOKED = "booked"
+    CANCELLED = "cancelled"
+
+
+async def add_to_waitlist(
+    telegram_id: int,
+    service_id: str,
+    master_id: str,
+    preferred_date: str | None = None,
+) -> int:
+    """Add a client to the waitlist. Returns waitlist entry ID."""
+    db = await get_db()
+    cur = await db.execute(
+        """
+        INSERT INTO waitlist (client_telegram_id, service_id, master_id, preferred_date)
+        VALUES (?, ?, ?, ?)
+        """,
+        (telegram_id, service_id, master_id, preferred_date),
+    )
+    await db.commit()
+    return cur.lastrowid or 0
+
+
+async def get_waitlist_entries(
+    master_id: str,
+    preferred_date: str | None = None,
+    status: str = "waiting",
+) -> list[dict]:
+    """Get waitlist entries for a master, optionally filtered by date."""
+    db = await get_db()
+    if preferred_date:
+        cur = await db.execute(
+            """
+            SELECT * FROM waitlist
+            WHERE master_id = ? AND status = ?
+              AND (preferred_date IS NULL OR preferred_date = ?)
+            ORDER BY created_at
+            """,
+            (master_id, status, preferred_date),
+        )
+    else:
+        cur = await db.execute(
+            """
+            SELECT * FROM waitlist
+            WHERE master_id = ? AND status = ?
+            ORDER BY created_at
+            """,
+            (master_id, status),
+        )
+    rows = await cur.fetchall()
+    return [dict(r) for r in rows]
+
+
+async def get_client_waitlist(telegram_id: int) -> list[dict]:
+    """Get waitlist entries for a client."""
+    db = await get_db()
+    cur = await db.execute(
+        """
+        SELECT * FROM waitlist
+        WHERE client_telegram_id = ? AND status = 'waiting'
+        ORDER BY created_at
+        """,
+        (telegram_id,),
+    )
+    rows = await cur.fetchall()
+    return [dict(r) for r in rows]
+
+
+async def update_waitlist_status(waitlist_id: int, status: str) -> bool:
+    """Update waitlist entry status."""
+    db = await get_db()
+    cur = await db.execute(
+        "UPDATE waitlist SET status = ? WHERE id = ?",
+        (status, waitlist_id),
+    )
+    await db.commit()
+    return cur.rowcount > 0
+
+
+async def mark_waitlist_notified(waitlist_id: int) -> bool:
+    """Mark waitlist entry as notified with current timestamp."""
+    db = await get_db()
+    cur = await db.execute(
+        """
+        UPDATE waitlist
+        SET status = 'notified', notified_at = datetime('now')
+        WHERE id = ?
+        """,
+        (waitlist_id,),
+    )
+    await db.commit()
+    return cur.rowcount > 0
+
+
+async def cancel_waitlist_entry(waitlist_id: int, telegram_id: int) -> bool:
+    """Cancel a waitlist entry (only for the owner)."""
+    db = await get_db()
+    cur = await db.execute(
+        """
+        UPDATE waitlist
+        SET status = 'cancelled'
+        WHERE id = ? AND client_telegram_id = ? AND status = 'waiting'
+        """,
+        (waitlist_id, telegram_id),
+    )
+    await db.commit()
+    return cur.rowcount > 0
+
+
+# ── Review operations ──────────────────────────────────────────────────────────
+
+
+async def create_review(
+    booking_id: int,
+    telegram_id: int,
+    rating: int,
+    comment: str | None = None,
+) -> int:
+    """Create a review for a completed booking. Returns review ID."""
+    db = await get_db()
+    cur = await db.execute(
+        """
+        INSERT INTO reviews (booking_id, client_telegram_id, rating, comment)
+        VALUES (?, ?, ?, ?)
+        """,
+        (booking_id, telegram_id, rating, comment),
+    )
+    await db.commit()
+    return cur.lastrowid or 0
+
+
+async def get_review_for_booking(booking_id: int) -> dict | None:
+    """Get review for a specific booking (if exists)."""
+    db = await get_db()
+    cur = await db.execute(
+        "SELECT * FROM reviews WHERE booking_id = ?",
+        (booking_id,),
+    )
+    row = await cur.fetchone()
+    return dict(row) if row else None
+
+
+async def get_master_reviews(master_id: str, limit: int = 50) -> list[dict]:
+    """Get recent reviews for a master."""
+    db = await get_db()
+    cur = await db.execute(
+        """
+        SELECT r.*, b.service_id, b.booking_date
+        FROM reviews r
+        JOIN bookings b ON b.id = r.booking_id
+        WHERE b.master_id = ?
+        ORDER BY r.created_at DESC
+        LIMIT ?
+        """,
+        (master_id, limit),
+    )
+    rows = await cur.fetchall()
+    return [dict(r) for r in rows]
+
+
+async def get_master_rating_stats(master_id: str) -> dict:
+    """Get rating statistics for a master."""
+    db = await get_db()
+    cur = await db.execute(
+        """
+        SELECT
+            COUNT(*) AS total,
+            AVG(r.rating) AS avg_rating,
+            SUM(CASE WHEN r.rating = 5 THEN 1 ELSE 0 END) AS five_star,
+            SUM(CASE WHEN r.rating = 4 THEN 1 ELSE 0 END) AS four_star,
+            SUM(CASE WHEN r.rating = 3 THEN 1 ELSE 0 END) AS three_star,
+            SUM(CASE WHEN r.rating = 2 THEN 1 ELSE 0 END) AS two_star,
+            SUM(CASE WHEN r.rating = 1 THEN 1 ELSE 0 END) AS one_star
+        FROM reviews r
+        JOIN bookings b ON b.id = r.booking_id
+        WHERE b.master_id = ?
+        """,
+        (master_id,),
+    )
+    row = await cur.fetchone()
+    return {
+        "total": int(row["total"] or 0),
+        "avg_rating": round(float(row["avg_rating"] or 0), 2),
+        "five_star": int(row["five_star"] or 0),
+        "four_star": int(row["four_star"] or 0),
+        "three_star": int(row["three_star"] or 0),
+        "two_star": int(row["two_star"] or 0),
+        "one_star": int(row["one_star"] or 0),
+    }
+
+
+async def get_bookings_awaiting_review(telegram_id: int) -> list[dict]:
+    """Get completed bookings that don't have reviews yet."""
+    db = await get_db()
+    cur = await db.execute(
+        """
+        SELECT b.*
+        FROM bookings b
+        LEFT JOIN reviews r ON r.booking_id = b.id
+        WHERE b.client_telegram_id = ?
+          AND b.status = 'completed'
+          AND r.id IS NULL
+          AND b.booking_date >= date('now', '-7 days', 'localtime')
+        ORDER BY b.booking_date DESC
+        """,
+        (telegram_id,),
+    )
     rows = await cur.fetchall()
     return [dict(r) for r in rows]

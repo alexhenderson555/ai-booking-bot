@@ -1,0 +1,17 @@
+Выкладка zapiis.ru (REG.RU shared-хостинг)
+========================================
+
+1. Архив: landing-zapiis.ru.zip (рядом с этим файлом).
+2. Панель: ispmanager → «WWW-домены» / «Менеджер файлов» или FTP-клиент (FileZilla, WinSCP).
+3. Залей **содержимое** zip (не саму папку-архив) в **корень сайта** для zapiis.ru.
+   На REG.RU по FTP это часто **www/имя_домена/** (не корень `/` аккаунта).
+   Для `tools/upload_landing_ftp.py`: **REG_RU_FTP_REMOTE_DIR=www/zapiis.ru**
+   Должны лежать index.html, styles.css, app.js, robots.txt, папка .well-known и т.д.
+4. DNS: у домена NS = ns1.hosting.reg.ru и ns2.hosting.reg.ru (как в письме REG.RU).
+5. Демо-чат на странице сейчас без API — после поднятия бота на VPS выполни sync:
+   python tools/sync_landing_demo.py
+   и залей обновлённый demo-chat.local.js (или пересобери zip скриптом).
+
+Проверка: https://zapiis.ru/ и https://zapiis.ru/robots.txt
+
+Основной домен в вёрстке везде — zapiis.ru. Если открываешь зеркало zapiis.online, лучше в ispmanager сделать редирект 301 на https://zapiis.ru/ (когда заработает DNS у .ru).

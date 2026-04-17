@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>запИИсь — онлайн-запись в Telegram, VK, MAX</title>
+  <meta name="description" content="Онлайн-запись через Telegram, ВКонтакте и MAX для салонов, клиник, автосервисов и других услуг. Бот + лендинг под ключ: слоты, напоминания, Google Calendar, панель с аналитикой. Меньше срывов — больше визитов." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Outfit:wght@300;400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Outfit:wght@300;400;500;600&display=swap" /></noscript>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="zapiis-logo-mark.png" type="image/png" sizes="512x512" />
+  <link rel="apple-touch-icon" href="zapiis-logo-mark.png" />
+  <meta property="og:image" content="https://zapiis.ru/zapiis-logo-mark.png" />
+  <meta name="twitter:image" content="https://zapiis.ru/zapiis-logo-mark.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="canonical" href="https://zapiis.ru/" />
+  <meta property="og:title" content="запИИсь — запись в Telegram, VK и MAX" />
+  <meta property="og:description" content="Онлайн-запись для услуг и приёма по времени в трёх мессенджерах. Бот + лендинг под ключ — без перегруза администратора." />
+  <meta property="og:url" content="https://zapiis.ru/" />
+  <meta property="og:site_name" content="zapiis.ru" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ru_RU" />
+  <!-- og:image / twitter:image — zapiis-logo-mark.png -->
+  <meta name="twitter:title" content="запИИсь — запись в Telegram, VK и MAX" />
+  <meta name="twitter:description" content="Онлайн-запись для услуг и приёма по времени в трёх мессенджерах. Бот + лендинг под ключ — без перегруза администратора." />
+  <meta name="theme-color" content="#0a0806" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "запИИсь",
+    "url": "https://zapiis.ru/",
+    "description": "Онлайн-запись для малого бизнеса: Telegram, VK, MAX, филиалы, дашборд с аналитикой, опциональный депозит YooKassa, white-label.",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Telegram, VK, MAX",
+    "offers": {
+      "@type": "Offer",
+      "priceCurrency": "RUB",
+      "description": "Тарифы на странице — ориентиры; итог в договоре или счёте."
+    }
+  }
+  </script>
+</head>
+<body data-demo-telegram-href="https://t.me/alexhenderson">
+  <a class="skip-link" href="#main">К содержанию</a>
+  <script src="demo-chat.local.js?v=15"></script>
+  <header class="site-header">
+    <div class="header-inner wrap">
+      <a href="/" class="logo" aria-label="запИИсь — на главную">зап<span class="brand-ii">ИИ</span>сь</a>
+      <button type="button" class="nav-toggle" aria-label="Открыть меню" aria-expanded="false" aria-controls="nav-panel"></button>
+      <nav class="nav-panel" id="nav-panel" aria-label="Основное">
+        <a href="/audit/">Аудит потерь</a>
+        <a href="#demo-chat">Демо ИИ</a>
+        <a href="#pain">Зачем</a>
+        <a href="#features">Возможности</a>
+        <a href="#compare">Сравнение</a>
+        <a href="#pricing">Тарифы</a>
+        <a href="#combo">Комбо</a>
+        <a href="#trust">Доверие</a>
+        <a href="#faq">Вопросы</a>
+        <a class="nav-cta" href="#lead">Получить демо</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="wrap hero-layout">
+        <div class="hero-copy">
+          <p class="eyebrow" data-reveal>Запись · Telegram · VK · MAX · услуги и приём по времени</p>
+          <h1 data-reveal>Клиенты записываются сами.<br /><span class="hl">Вы не теряете слоты.</span></h1>
+          <p class="lead" data-reveal>
+            Пока конкуренты отвечают вручную в чатах, у вас — один сценарий в трёх мессенджерах: услуга → специалист → время → напоминание.
+            Клиент пишет там, где ему привычно — логика записи одна и та же.
+          </p>
+          <div class="hero-actions" data-reveal>
+            <a class="btn btn-primary" href="#lead">Получить демо</a>
+            <a class="btn btn-line" href="#features">Смотреть возможности</a>
+          </div>
+          <div class="channel-icons" data-reveal aria-label="Мессенджеры">
+            <span class="channel-icon channel-icon--tg morph-icon" title="Telegram">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" class="morph-svg">
+                <path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.49 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.13-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.23.14.27-.01.06.01.24 0 .38z" data-morph/>
+                <path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z" data-morph style="display:none"/>
+              </svg>
+              <span class="channel-icon__label">Telegram</span>
+            </span>
+            <span class="channel-icon channel-icon--vk" title="ВКонтакте">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+                <path fill="currentColor" d="M15.684 0H8.316C1.224 0 0 1.224 0 8.316v7.368C0 22.776 1.224 24 8.316 24h7.368C22.776 24 24 22.776 24 15.684V8.316C24 1.224 22.776 0 15.684 0zm3.692 17.123h-1.744c-.66 0-.864-.525-2.05-1.727-1.033-1.01-1.49-1.152-1.744-1.152-.358 0-.458.102-.458.593v1.575c0 .424-.135.678-1.253.678-1.846 0-3.896-1.118-5.335-3.202C4.624 10.857 4.03 8.635 4.03 8.201c0-.254.102-.491.593-.491h1.744c.444 0 .622.203.797.678.893 2.579 2.385 4.844 3.002 4.844.254 0 .372-.102.372-.66V9.721c-.068-1.186-.695-1.287-.695-1.71 0-.203.17-.407.444-.407h2.744c.372 0 .508.203.508.643v4.001c0 .372.17.508.271.508.254 0 .474-.203 1.086-.831 1.677-1.882 2.882-4.775 2.882-4.775.152-.254.406-.389.797-.389h1.744c.525 0 .635.27.525.643-.203 1.118-2.168 3.677-2.168 3.677-.254.372-.339.542 0 .933.152.203.66.678 1.015 1.118.645.813 1.138 1.488 1.27 1.962.17.593-.085.893-.593.893z"/>
+              </svg>
+              <span class="channel-icon__label">VK</span>
+            </span>
+            <span class="channel-icon channel-icon--max" title="MAX">
+              <img
+                class="channel-icon__img channel-icon__img--max"
+                src="images/max-logo.svg?v=2"
+                width="22"
+                height="22"
+                alt="Messenger MAX"
+                decoding="async"
+                fetchpriority="high"
+              />
+              <span class="channel-icon__label">MAX</span>
+            </span>
+          </div>
+          <ul class="trust-row" data-reveal>
+            <li>Telegram, VK и MAX</li>
+            <li>Календарь и слоты</li>
+            <li>Защита от двойной записи</li>
+            <li>Панель и аналитика</li>
+          </ul>
+        </div>
+        <div class="hero-visual" data-reveal>
+          <div class="phone-frame">
+            <div class="phone-notch"></div>
+            <div class="chat-flow">
+              <div class="bubble user">Запись на завтра, после 15:00</div>
+              <div class="bubble bot">Свободно: 15:30, 17:00. Какой специалист удобнее?</div>
+              <div class="bubble user">Анна</div>
+              <div class="bubble bot success">Готово. Напомним за час. До встречи.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Показатели">
+      <div class="wrap stats-grid">
+        <div class="stat" data-reveal>
+          <span class="stat-num"><span data-count="24" data-suffix="">0</span><span class="stat-suffix">/7</span></span>
+          <span class="stat-label">запись без администратора</span>
+        </div>
+        <div class="stat" data-reveal>
+          <span class="stat-num"><span data-count="1" data-suffix="">0</span><span class="stat-suffix"> ч</span></span>
+          <span class="stat-label">до напоминания клиенту</span>
+        </div>
+        <div class="stat" data-reveal>
+          <span class="stat-num stat-num--static">0</span>
+          <span class="stat-label">лишних звонков на ресепшен</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section audit-promo" id="audit-promo" aria-labelledby="audit-promo-heading">
+      <div class="wrap">
+        <div class="audit-promo-card" data-reveal>
+          <div class="audit-promo-content">
+            <p class="audit-promo-eyebrow">Бесплатный аудит · 2 минуты · PDF-отчёт</p>
+            <h2 id="audit-promo-heading" class="audit-promo-title">Сколько денег вы теряете <span class="hl">прямо сейчас?</span></h2>
+            <p class="audit-promo-desc">Неявки, ручная запись, упущенные клиенты ночью — посчитаем реальные потери для вашей ниши и покажем, как их вернуть.</p>
+            <ul class="audit-promo-list">
+              <li>Потери на неявках и отменах</li>
+              <li>Время админа на переписку</li>
+              <li>Упущенные записи в нерабочее время</li>
+              <li>Персональные рекомендации</li>
+            </ul>
+          </div>
+          <div class="audit-promo-cta">
+            <a class="btn btn-primary btn-lg" href="/audit/">Рассчитать потери</a>
+            <p class="audit-promo-note">21 ниша · бенчмарки отрасли · PDF с планом действий</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section demo-chat-section alt" id="demo-chat" aria-labelledby="demo-chat-heading">
+      <div class="wrap demo-chat-layout">
+        <header class="section-head section-head--center" data-reveal>
+          <h2 id="demo-chat-heading" class="section-title">Спросите ИИ о продукте</h2>
+          <p class="section-sub">
+            Внедрение, мессенджеры, календарь, VK и MAX, данные и поддержка — что спросите, то и разберём для вашей точки.
+          </p>
+          <p class="demo-chat-tip">
+            Нужно больше деталей или разбор под ваш бизнес —
+            <a href="https://t.me/alexhenderson" rel="noopener noreferrer">Telegram</a>
+            или
+            <a href="#" class="js-email" data-u="hello" data-d="zapiis.ru">e-mail</a>.
+          </p>
+        </header>
+        <div class="demo-chat-panel" data-reveal>
+          <p class="demo-chat-status" id="demo-chat-status" role="status" aria-live="polite"></p>
+          <div class="demo-chat-messages" id="demo-chat-messages"></div>
+          <form class="demo-chat-form" id="demo-chat-form" autocomplete="off">
+            <label for="demo-chat-input" class="visually-hidden">Ваш вопрос</label>
+            <input
+              type="text"
+              id="demo-chat-input"
+              class="demo-chat-input"
+              placeholder="Например: что входит в тариф и сколько длится внедрение?"
+              maxlength="2000"
+              disabled
+            />
+            <button type="submit" class="btn btn-primary demo-chat-send" disabled>Отправить</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="section pain" id="pain">
+      <div class="wrap narrow">
+        <h2 class="section-title" data-reveal>Знакомо?</h2>
+        <div class="pain-grid" data-reveal>
+          <div class="pain-card">
+            <span class="pain-icon" aria-hidden="true">✕</span>
+            <p>Администратор тонет в чатах и не успевает к клиентам.</p>
+          </div>
+          <div class="pain-card">
+            <span class="pain-icon" aria-hidden="true">✕</span>
+            <p>Клиент «договорился в уме» — слот пустует, деньги ушли.</p>
+          </div>
+          <div class="pain-card">
+            <span class="pain-icon" aria-hidden="true">✕</span>
+            <p>Тяжёлая CRM «на вырост», а нужна просто запись.</p>
+          </div>
+        </div>
+        <p class="pain-outcome" data-reveal>
+          <strong>зап<span class="brand-ii">ИИ</span>сь</strong> закрывает именно запись: быстро, прозрачно, в Telegram, ВКонтакте или MAX — где клиенту удобнее написать.
+        </p>
+      </div>
+    </section>
+
+    <section class="section alt" id="features">
+      <div class="wrap">
+        <header class="section-head" data-reveal>
+          <h2 class="section-title">Что получаете</h2>
+          <p class="section-sub">Не «конструктор на всё» — сценарий записи, который можно держать в голове одним листом.</p>
+        </header>
+        <div class="feature-grid">
+          <article class="feature" data-reveal>
+            <h3>Слоты под услугу</h3>
+            <p>Длительность, буфер между визитами, несколько мест в слоте — если нужно вашему формату.</p>
+          </article>
+          <article class="feature" data-reveal>
+            <h3>Напоминания</h3>
+            <p>Клиент получает напоминание заранее; можно подтвердить или перенести без нового звонка вам.</p>
+          </article>
+          <article class="feature" data-reveal>
+            <h3>Календарь</h3>
+            <p>По желанию — синхронизация с Google Calendar: записи попадают в календарь после настройки credentials на сервере.</p>
+          </article>
+          <article class="feature" data-reveal>
+            <h3>Ответы на вопросы</h3>
+            <p>Частые вопросы по прайсу и адресу — в чате бота (любой из трёх каналов), без копипаста администратором.</p>
+          </article>
+          <article class="feature" data-reveal>
+            <h3>Без двойных броней</h3>
+            <p>Слот проверяется при подтверждении — два клиента не займут одно время.</p>
+          </article>
+          <article class="feature" data-reveal>
+            <h3>Под ваш бренд</h3>
+            <p>Тон общения в сценарии и white-label: свои подписи кнопок меню и приветствие в конфиге — без лишней «роботизации».</p>
+          </article>
+          <article class="feature" data-reveal>
+            <h3>Несколько точек</h3>
+            <p>Несколько адресов в одном боте: клиент выбирает филиал, мастера привязываются к точкам — удобно сетям и коворкингам.</p>
+          </article>
+          <article class="feature" data-reveal>
+            <h3>Депозит онлайн</h3>
+            <p>При необходимости — предоплата через YooKassa после записи: ссылка в чате, статус для администратора.</p>
+          </article>
+          <article class="feature" data-reveal>
+            <h3>Панель и аналитика</h3>
+            <p>Локальный дашборд: сегодня/неделя, графики по записям и мастерам, правка YAML без рестарта бота.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt" id="compare" aria-labelledby="compare-heading">
+      <div class="wrap">
+        <header class="section-head" data-reveal>
+          <h2 id="compare-heading" class="section-title">Сравнение</h2>
+          <p class="section-sub">Не конкурируем с тяжёлыми CRM — закрываем запись в чате без лишней нагрузки на персонал.</p>
+        </header>
+        <div class="compare-wrap" data-reveal>
+          <svg class="compare-sprite" aria-hidden="true" focusable="false" width="0" height="0">
+            <defs>
+              <symbol id="cmp-check" viewBox="0 0 24 24">
+                <path fill="currentColor" d="M9 16.17L4.83 12l-1.42 1.41L9 19L21 7l-1.41-1.41z"/>
+              </symbol>
+              <symbol id="cmp-close" viewBox="0 0 24 24">
+                <path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M7 7l10 10M17 7L7 17"/>
+              </symbol>
+              <symbol id="cmp-dash" viewBox="0 0 24 24">
+                <path fill="currentColor" d="M19 13H5v-2h14v2z"/>
+              </symbol>
+            </defs>
+          </svg>
+          <table class="compare-table">
+            <colgroup>
+              <col class="compare-col compare-col--feature" />
+              <col class="compare-col compare-col--product" />
+              <col class="compare-col compare-col--alt" />
+              <col class="compare-col compare-col--alt" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col" class="compare-th-feature"><span class="compare-th-muted">Критерий</span></th>
+                <th scope="col" class="compare-th-product">зап<span class="brand-ii">ИИ</span>сь</th>
+                <th scope="col" class="compare-th-alt"><span class="compare-th-wrap">Переписка вручную</span></th>
+                <th scope="col" class="compare-th-alt"><span class="compare-th-wrap">Тяжёлая CRM</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Сценарий записи 24/7</th>
+                <td class="compare-td-product"><span class="compare-chip compare-chip--ok"><svg class="cmp-ico" width="16" height="16" aria-hidden="true"><use href="#cmp-check"/></svg>да</span></td>
+                <td><span class="compare-chip compare-chip--bad"><svg class="cmp-ico" width="16" height="16" aria-hidden="true"><use href="#cmp-close"/></svg>нет</span></td>
+                <td><span class="compare-chip compare-chip--mid"><svg class="cmp-ico" width="16" height="16" aria-hidden="true"><use href="#cmp-dash"/></svg>зависит</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Telegram, VK, MAX — один сценарий</th>
+                <td class="compare-td-product"><span class="compare-chip compare-chip--ok"><svg class="cmp-ico" width="16" height="16" aria-hidden="true"><use href="#cmp-check"/></svg>да</span></td>
+                <td><span class="compare-chip compare-chip--bad"><svg class="cmp-ico" width="16" height="16" aria-hidden="true"><use href="#cmp-close"/></svg>разрозненно</span></td>
+                <td><span class="compare-chip compare-chip--mid" title="Часто нужны отдельные интеграции"><svg class="cmp-ico" width="16" height="16" aria-hidden="true"><use href="#cmp-dash"/></svg>доп. интеграции</span></td>
+              </tr>
+              <tr>
+                <th scope="row">ИИ: вопросы по прайсу и FAQ</th>
+                <td class="compare-td-product"><span class="compare-chip compare-chip--ok"><svg class="cmp-ico" width="16" height="16" aria-hidden="true"><use href="#cmp-check"/></svg>да</span></td>
+                <td><span class="compare-chip compare-chip--bad"><svg class="cmp-ico" width="16" height="16" aria-hidden="true"><use href="#cmp-close"/></svg>нагрузка на админа</span></td>
+                <td><span class="compare-chip compare-chip--mid"><svg class="cmp-ico" width="16" height="16" aria-hidden="true"><use href="#cmp-dash"/></svg>настройка</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Напоминания и перенос без звонка вам</th>
+                <td class="compare-td-product"><span class="compare-chip compare-chip--ok"><svg class="cmp-ico" width="16" height="16" aria-hidden="true"><use href="#cmp-check"/></svg>да</span></td>
+                <td><span class="compare-chip compare-chip--bad"><svg class="cmp-ico" width="16" height="16" aria-hidden="true"><use href="#cmp-close"/></svg>редко</span></td>
+                <td><span class="compare-chip compare-chip--ok"><svg class="cmp-ico" width="16" height="16" aria-hidden="true"><use href="#cmp-check"/></svg>да</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Время на внедрение</th>
+                <td class="compare-td-product"><span class="compare-chip compare-chip--ok"><svg class="cmp-ico" width="16" height="16" aria-hidden="true"><use href="#cmp-check"/></svg>дни</span></td>
+                <td><span class="compare-chip compare-chip--mid"><svg class="cmp-ico" width="16" height="16" aria-hidden="true"><use href="#cmp-dash"/></svg>—</span></td>
+                <td><span class="compare-chip compare-chip--bad"><svg class="cmp-ico" width="16" height="16" aria-hidden="true"><use href="#cmp-close"/></svg>недели–месяцы</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Несколько филиалов в одном боте</th>
+                <td class="compare-td-product"><span class="compare-chip compare-chip--ok"><svg class="cmp-ico" width="16" height="16" aria-hidden="true"><use href="#cmp-check"/></svg>да</span></td>
+                <td><span class="compare-chip compare-chip--bad"><svg class="cmp-ico" width="16" height="16" aria-hidden="true"><use href="#cmp-close"/></svg>вручную по чатам</span></td>
+                <td><span class="compare-chip compare-chip--mid"><svg class="cmp-ico" width="16" height="16" aria-hidden="true"><use href="#cmp-dash"/></svg>часто доп. лицензии</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Панель: записи + аналитика + конфиг</th>
+                <td class="compare-td-product"><span class="compare-chip compare-chip--ok"><svg class="cmp-ico" width="16" height="16" aria-hidden="true"><use href="#cmp-check"/></svg>да</span></td>
+                <td><span class="compare-chip compare-chip--bad"><svg class="cmp-ico" width="16" height="16" aria-hidden="true"><use href="#cmp-close"/></svg>нет</span></td>
+                <td><span class="compare-chip compare-chip--ok"><svg class="cmp-ico" width="16" height="16" aria-hidden="true"><use href="#cmp-check"/></svg>да</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="pricing" aria-labelledby="pricing-heading">
+      <div class="wrap">
+        <header class="section-head section-head--center" data-reveal>
+          <h2 id="pricing-heading" class="section-title">Тарифы</h2>
+          <p class="section-sub">Ориентиры для одной точки с записью по времени — итоговая смета после короткого созвона. Все суммы без НДС, если не оговорено иначе.</p>
+        </header>
+        <div class="pricing-grid">
+          <article class="pricing-card" data-reveal>
+            <h3 class="pricing-name">Старт</h3>
+            <p class="pricing-price">от <strong>19 000</strong> ₽</p>
+            <p class="pricing-note">разово · подключение и настройка под ваш YAML</p>
+            <ul class="pricing-list">
+              <li>1 точка, до 5 специалистов</li>
+              <li>Telegram (VK/MAX — по согласованию)</li>
+              <li>ИИ-диалог и сценарий записи</li>
+              <li>Напоминания, Google Calendar</li>
+            </ul>
+            <a class="btn btn-line pricing-cta" href="#lead">Обсудить</a>
+          </article>
+          <article class="pricing-card pricing-card--featured" data-reveal>
+            <p class="pricing-badge">Чаще выбирают</p>
+            <h3 class="pricing-name">Бизнес</h3>
+            <p class="pricing-price">от <strong>29 000</strong> ₽ <span class="pricing-period">+ 4 900 ₽/мес</span></p>
+            <p class="pricing-note">внедрение + сопровождение и правки сценария</p>
+            <ul class="pricing-list">
+              <li>До 12 специалистов, несколько зон/кабинетов</li>
+              <li>Telegram + VK + MAX</li>
+              <li>Дашборд, аналитика, правки YAML без простоя</li>
+              <li>Приоритетные правки текстов</li>
+              <li>Бот + лендинг под ключ</li>
+              <li>Поддержка в рабочие дни до 24 ч</li>
+            </ul>
+            <a class="btn btn-primary pricing-cta" href="#lead">Получить демо</a>
+          </article>
+          <article class="pricing-card" data-reveal>
+            <h3 class="pricing-name">Сеть</h3>
+            <p class="pricing-price">индивидуально</p>
+            <p class="pricing-note">несколько точек, отдельные роли, SLA</p>
+            <ul class="pricing-list">
+              <li>Несколько филиалов и брендов</li>
+              <li>Отдельная дорожная карта</li>
+              <li>Расширенный SLA и онбординг</li>
+              <li>Договор и закрывающие документы</li>
+            </ul>
+            <a class="btn btn-line pricing-cta" href="#lead">Запросить КП</a>
+          </article>
+        </div>
+        <p class="pricing-disclaimer" data-reveal>Цифры — ориентир для коммерческого предложения; финальная стоимость фиксируется в договоре или счёте.</p>
+      </div>
+    </section>
+
+    <section class="section combo-section" id="combo" aria-labelledby="combo-heading">
+      <div class="wrap">
+        <div class="combo-card" data-reveal>
+          <div class="combo-icon" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="80" height="80" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="4" y="12" width="24" height="40" rx="4" stroke="currentColor" stroke-width="2"/>
+              <circle cx="16" cy="46" r="2" fill="currentColor"/>
+              <rect x="8" y="18" width="16" height="20" rx="1" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+              <rect x="36" y="8" width="24" height="32" rx="3" stroke="currentColor" stroke-width="2"/>
+              <path d="M40 16h16M40 22h12M40 28h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+              <path d="M30 28l6-4v8l-6-4z" fill="currentColor" opacity="0.7"/>
+              <path d="M48 44v12M42 50h12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="combo-content">
+            <h2 id="combo-heading" class="combo-title">Бот + лендинг = связка, которая работает</h2>
+            <ul class="combo-benefits">
+              <li><strong>Бот</strong> ведёт запись 24/7 в Telegram, VK и MAX</li>
+              <li><strong>Лендинг</strong> формирует доверие, закрывает вопросы и приводит органический трафик</li>
+              <li><strong>Вместе</strong> — полный цикл: клиент находит вас в поиске → понимает продукт → записывается в два клика</li>
+            </ul>
+            <p class="combo-note">Нужен только лендинг, без бота? Тоже сделаем — пишите.</p>
+            <a class="btn btn-primary btn-lg combo-cta" href="https://t.me/alexhenderson">Обсудить в Telegram</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt trust-week" id="trust" aria-labelledby="trust-heading">
+      <div class="wrap">
+        <div class="trust-week-grid">
+          <div data-reveal>
+            <h2 id="trust-heading" class="section-title">Доверие и данные</h2>
+            <p class="section-sub">Прозрачность для владельца точки — без «магии в облаке неизвестно где».</p>
+            <ul class="trust-list">
+              <li><strong>Данные клиентов</strong> — в вашей инфраструктуре при self-host; при нашем хостинге — по договору и политике конфиденциальности.</li>
+              <li><strong>Резервные копии</strong> — ежедневные бэкапы БД (в типовой поставке), возможность выгрузки.</li>
+              <li><strong>Договор и акты</strong> — работаем как ИП/юрлицо, закрывающие документы по запросу.</li>
+              <li><strong>Поддержка</strong> — согласованный канал (Telegram/e-mail), ответ в согласованные сроки.</li>
+            </ul>
+            <p class="trust-legal"><a href="privacy.html">Политика конфиденциальности</a> · <a href="terms.html">Публичная оферта</a></p>
+          </div>
+          <div class="week-card" data-reveal>
+            <h3 class="week-card__title">Первая неделя после запуска</h3>
+            <ol class="week-card__list">
+              <li>Клиенты видят ссылки на бота в профиле и на стойке.</li>
+              <li>Первые записи проходят вместе с администратором — без сюрпризов.</li>
+              <li>Корректируем формулировки по реальным вопросам из чата.</li>
+              <li>Смотрите напоминания и отмены — меньше пустых слотов.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="process">
+      <div class="wrap">
+        <header class="section-head" data-reveal>
+          <h2 class="section-title">Как внедряем</h2>
+          <p class="section-sub">Прозрачно по шагам — без «черного ящика».</p>
+        </header>
+        <ol class="process-list">
+          <li data-reveal>
+            <span class="process-num">01</span>
+            <div>
+              <h3>Разбор процесса</h3>
+              <p>Услуги, расписание, правила отмены — фиксируем, как вы реально работаете.</p>
+            </div>
+          </li>
+          <li data-reveal>
+            <span class="process-num">02</span>
+            <div>
+              <h3>Настройка и тест</h3>
+              <p>Собираем сценарий в ботах, прогоняем тестовые записи вместе с администратором — в Telegram, VK и MAX.</p>
+            </div>
+          </li>
+          <li data-reveal>
+            <span class="process-num">03</span>
+            <div>
+              <h3>Запуск</h3>
+              <p>Ссылки на бота в профилях и на сайте — клиенты выбирают мессенджер и записываются сами.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section testimonials alt" aria-labelledby="testimonials-heading">
+      <div class="wrap">
+        <header class="section-head section-head--center" data-reveal>
+          <h2 id="testimonials-heading" class="section-title">Отзывы</h2>
+          <p class="section-sub">Что говорят владельцы после внедрения</p>
+        </header>
+        <div class="testimonials-grid">
+          <figure class="testimonial-card" data-reveal>
+            <blockquote>
+              <p>«Пятницу раньше ненавидела — телефон не замолкал. Сейчас 80% записей идут через бота, девочки на ресепшен занимаются гостями, а не трубкой.»</p>
+            </blockquote>
+            <figcaption>Марина К., сеть студий растяжки, Москва</figcaption>
+          </figure>
+          <figure class="testimonial-card" data-reveal>
+            <blockquote>
+              <p>«Клиенты пишут ночью — раньше терял их. Теперь бот сам ловит заявку, утром вижу готовую запись в календаре. Неявки упали с 15% до 4%.»</p>
+            </blockquote>
+            <figcaption>Дмитрий А., автосервис, Екатеринбург</figcaption>
+          </figure>
+          <figure class="testimonial-card" data-reveal>
+            <blockquote>
+              <p>«Напоминание за час — это +20% к доходимости. Двойных броней больше нет, календарь один на всех мастеров. Окупилось за первый месяц.»</p>
+            </blockquote>
+            <figcaption>Анна С., салон красоты, Санкт-Петербург</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="wrap narrow">
+        <h2 class="section-title" data-reveal>Частые вопросы</h2>
+        <div class="faq-list">
+          <div class="faq-item" data-reveal>
+            <button type="button" class="faq-q" aria-expanded="false">Это только для сетей и крупных компаний?</button>
+            <div class="faq-a" style="max-height: 0">
+              <p>Нет. Одна точка и несколько специалистов — нормальный старт. Масштаб наращивается вместе с вами.</p>
+            </div>
+          </div>
+          <div class="faq-item" data-reveal>
+            <button type="button" class="faq-q" aria-expanded="false">Клиенты правда пойдут в бота?</button>
+            <div class="faq-a" style="max-height: 0">
+              <p>Telegram, VK и MAX — у разных людей привычный канал разный. Вы даёте ссылки на видном месте и один раз показываете администратором при визите — дальше клиент пишет сам.</p>
+            </div>
+          </div>
+          <div class="faq-item" data-reveal>
+            <button type="button" class="faq-q" aria-expanded="false">Что с отменами и переносами?</button>
+            <div class="faq-a" style="max-height: 0">
+              <p>Настраиваются правила: например, перенос не позже чем за N часов до визита — как договоримся под ваш регламент.</p>
+            </div>
+          </div>
+          <div class="faq-item" data-reveal>
+            <button type="button" class="faq-q" aria-expanded="false">Можно ли оплатить как юрлицо?</button>
+            <div class="faq-a" style="max-height: 0">
+              <p>Да: счёт, договор и закрывающие документы — по запросу после согласования условий. Реквизиты и порядок фиксируются в оферте или отдельном договоре.</p>
+            </div>
+          </div>
+          <div class="faq-item" data-reveal>
+            <button type="button" class="faq-q" aria-expanded="false">Тарифы на сайте окончательные?</button>
+            <div class="faq-a" style="max-height: 0">
+              <p>Это ориентир для переговоров; финальная стоимость зависит от числа специалистов, каналов и объёма сопровождения и фиксируется в счёте или договоре.</p>
+            </div>
+          </div>
+          <div class="faq-item" data-reveal>
+            <button type="button" class="faq-q" aria-expanded="false">Google Calendar обязателен?</button>
+            <div class="faq-a" style="max-height: 0">
+              <p>Нет — это опция. При внедрении настраиваются файл доступа Google и календарь; без них бот работает с расписанием и записями в своей базе. Подробности — в документации к проекту при поставке.</p>
+            </div>
+          </div>
+          <div class="faq-item" data-reveal>
+            <button type="button" class="faq-q" aria-expanded="false">Можно несколько адресов и филиалов?</button>
+            <div class="faq-a" style="max-height: 0">
+              <p>Да: в конфиге задаются точки, мастера привязываются к филиалам. Клиент в начале записи выбирает нужный адрес; напоминания и календарь учитывают выбранную точку.</p>
+            </div>
+          </div>
+          <div class="faq-item" data-reveal>
+            <button type="button" class="faq-q" aria-expanded="false">Как устроена оплата депозита?</button>
+            <div class="faq-a" style="max-height: 0">
+              <p>При включённой предоплате после записи клиент получает ссылку на оплату через YooKassa (настраивается на сервере). Без подключения эквайринга остаётся напоминание о депозите в переписке с администратором.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-lead" id="lead">
+      <div class="wrap">
+        <div class="lead-card" data-reveal>
+          <div class="lead-copy">
+            <h2>Покажем демо на ваших услугах</h2>
+            <p>15 минут созвона или переписки — достаточно, чтобы понять, подходит ли формат вашей точке. Один сценарий записи подключается к Telegram, ВКонтакте и MAX.</p>
+            <p class="lead-channels">Запросить демо удобнее в Telegram; при необходимости пришлём контакты бота в VK и MAX. Счёт и договор — на e-mail после согласования условий.</p>
+          </div>
+          <div class="lead-actions">
+            <a class="btn btn-primary btn-lg" href="https://t.me/alexhenderson">Написать в Telegram</a>
+            <a class="btn btn-line btn-lg js-email" href="#" data-u="hello" data-d="zapiis.ru">Запросить КП на e-mail</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span class="footer-brand">зап<span class="brand-ii">ИИ</span>сь</span>
+      <p class="footer-tagline">Онлайн-запись в Telegram, VK и MAX для малого бизнеса и сферы услуг</p>
+      <div class="footer-channel-icons" aria-hidden="true">
+        <span class="footer-channel-icon footer-channel-icon--tg" title="Telegram">
+          <svg viewBox="0 0 24 24" width="20" height="20" focusable="false"><path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.49 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.13-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.23.14.27-.01.06.01.24 0 .38z"/></svg>
+        </span>
+        <span class="footer-channel-icon footer-channel-icon--vk" title="ВКонтакте">
+          <svg viewBox="0 0 24 24" width="20" height="20" focusable="false"><path fill="currentColor" d="M15.684 0H8.316C1.224 0 0 1.224 0 8.316v7.368C0 22.776 1.224 24 8.316 24h7.368C22.776 24 24 22.776 24 15.684V8.316C24 1.224 22.776 0 15.684 0zm3.692 17.123h-1.744c-.66 0-.864-.525-2.05-1.727-1.033-1.01-1.49-1.152-1.744-1.152-.358 0-.458.102-.458.593v1.575c0 .424-.135.678-1.253.678-1.846 0-3.896-1.118-5.335-3.202C4.624 10.857 4.03 8.635 4.03 8.201c0-.254.102-.491.593-.491h1.744c.444 0 .622.203.797.678.893 2.579 2.385 4.844 3.002 4.844.254 0 .372-.102.372-.66V9.721c-.068-1.186-.695-1.287-.695-1.71 0-.203.17-.407.444-.407h2.744c.372 0 .508.203.508.643v4.001c0 .372.17.508.271.508.254 0 .474-.203 1.086-.831 1.677-1.882 2.882-4.775 2.882-4.775.152-.254.406-.389.797-.389h1.744c.525 0 .635.27.525.643-.203 1.118-2.168 3.677-2.168 3.677-.254.372-.339.542 0 .933.152.203.66.678 1.015 1.118.645.813 1.138 1.488 1.27 1.962.17.593-.085.893-.593.893z"/></svg>
+        </span>
+        <span class="footer-channel-icon footer-channel-icon--max" title="MAX">
+          <img
+            class="channel-icon__img channel-icon__img--max"
+            src="images/max-logo.svg?v=2"
+            width="20"
+            height="20"
+            alt="Messenger MAX"
+            decoding="async"
+            loading="lazy"
+          />
+        </span>
+      </div>
+      <p class="footer-legal">
+        <a href="privacy.html">Конфиденциальность</a>
+        <span class="footer-dot" aria-hidden="true">·</span>
+        <a href="terms.html">Оферта</a>
+      </p>
+      <p class="footer-copy">
+        © <span id="y"></span> зап<span class="brand-ii">ИИ</span>сь ·
+        <a href="https://zapiis.ru/" rel="home">zapiis.ru</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="app.js?v=16"></script>
+  <script src="analytics.js?v=2"></script>
+  <noscript>
+    <div>
+      <img
+        src="https://mc.yandex.ru/watch/108491219"
+        style="position: absolute; left: -9999px"
+        alt="Яндекс Метрика"
+      />
+    </div>
+  </noscript>
+  <script>
+    document.getElementById("y").textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import date, timedelta
+from datetime import date
 
 from aiogram import F, Router, types
 from aiogram.fsm.context import FSMContext
@@ -19,6 +19,26 @@ from aiogram.types import (
 )
 
 from bot.filters.menu_text import MenuTextEquals
+from bot.keyboards.booking import (
+    CategoryCB,
+    DateCB,
+    LocationCB,
+    MasterCB,
+    ServiceCB,
+    TimeCB,
+    _ANY_MASTER_ID,
+    build_booking_confirmation_keyboard,
+    build_category_keyboard,
+    build_date_keyboard,
+    build_date_prompt_text,
+    build_location_keyboard,
+    build_master_keyboard,
+    build_master_prompt_text,
+    build_service_keyboard,
+    build_service_prompt_text,
+    build_time_keyboard,
+    build_time_prompt_text,
+)
 from bot.models.database import upsert_client, get_client_phone
 from bot.utils.date_format import format_date as _format_date
 from bot.services.booking_service import (
@@ -159,15 +179,9 @@ async def _continue_after_phone(message: types.Message, state: FSMContext) -> No
 
 async def _prompt_choose_category(message: types.Message, state: FSMContext) -> None:
     cfg = get_config()
-    categories = cfg.get_categories()
-    buttons = [
-        [InlineKeyboardButton(text=cat, callback_data=f"cat:{cat}")]
-        for cat in categories
-    ]
-    buttons.append([InlineKeyboardButton(text="❌ Отмена", callback_data="cancel_booking")])
     await message.answer(
         "Выберите категорию услуг:",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+        reply_markup=build_category_keyboard(cfg.get_categories()),
     )
     await state.set_state(BookingStates.choosing_category)
 
@@ -177,14 +191,9 @@ async def start_booking(message: types.Message, state: FSMContext) -> None:
     """Entry point for booking flow."""
     cfg = get_config()
     if cfg.has_multiple_locations():
-        buttons = [
-            [InlineKeyboardButton(text=loc.name, callback_data=f"loc:{loc.id}")]
-            for loc in cfg.locations
-        ]
-        buttons.append([InlineKeyboardButton(text="❌ Отмена", callback_data="cancel_booking")])
         await message.answer(
             "📍 Выберите точку:",
-            reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+            reply_markup=build_location_keyboard(cfg.locations),
         )
         await state.set_state(BookingStates.choosing_location)
         return
@@ -194,9 +203,9 @@ async def start_booking(message: types.Message, state: FSMContext) -> None:
     await _prompt_choose_category(message, state)
 
 
-@router.callback_query(BookingStates.choosing_location, F.data.startswith("loc:"))
-async def choose_booking_location(callback: CallbackQuery, state: FSMContext) -> None:
-    loc_id = callback.data.split(":", 1)[1]  # type: ignore[union-attr]
+@router.callback_query(BookingStates.choosing_location, LocationCB.filter())
+async def choose_booking_location(callback: CallbackQuery, callback_data: LocationCB, state: FSMContext) -> None:
+    loc_id = callback_data.location_id
     cfg = get_config()
     if not cfg.get_location_by_id(loc_id):
         await callback.answer("Точка не найдена", show_alert=True)
@@ -209,26 +218,17 @@ async def choose_booking_location(callback: CallbackQuery, state: FSMContext) ->
 # ── Step 2: Choose service within category ─────────────────────────────────────
 
 
-@router.callback_query(BookingStates.choosing_category, F.data.startswith("cat:"))
-async def choose_category(callback: CallbackQuery, state: FSMContext) -> None:
-    category = callback.data.split(":", 1)[1]  # type: ignore[union-attr]
+@router.callback_query(BookingStates.choosing_category, CategoryCB.filter())
+async def choose_category(callback: CallbackQuery, callback_data: CategoryCB, state: FSMContext) -> None:
+    category = callback_data.category
     cfg = get_config()
     services = cfg.get_services_by_category(category)
 
     await state.update_data(category=category)
 
-    buttons = [
-        [InlineKeyboardButton(
-            text=f"{s.name} — {s.price}₽ ({s.duration_min} мин)",
-            callback_data=f"svc:{s.id}",
-        )]
-        for s in services
-    ]
-    buttons.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="back_to_categories")])
-
     await callback.message.edit_text(  # type: ignore[union-attr]
-        f"📌 *{md(category)}*\n\nВыберите услугу:",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+        build_service_prompt_text(category),
+        reply_markup=build_service_keyboard(services),
         parse_mode="Markdown",
     )
     await state.set_state(BookingStates.choosing_service)
@@ -238,16 +238,9 @@ async def choose_category(callback: CallbackQuery, state: FSMContext) -> None:
 async def back_to_categories(callback: CallbackQuery, state: FSMContext) -> None:
     """Go back to category selection."""
     cfg = get_config()
-    categories = cfg.get_categories()
-    buttons = [
-        [InlineKeyboardButton(text=cat, callback_data=f"cat:{cat}")]
-        for cat in categories
-    ]
-    buttons.append([InlineKeyboardButton(text="❌ Отмена", callback_data="cancel_booking")])
-
     await callback.message.edit_text(  # type: ignore[union-attr]
         "Выберите категорию услуг:",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+        reply_markup=build_category_keyboard(cfg.get_categories()),
     )
     await state.set_state(BookingStates.choosing_category)
 
@@ -255,9 +248,9 @@ async def back_to_categories(callback: CallbackQuery, state: FSMContext) -> None
 # ── Step 3: Choose master ──────────────────────────────────────────────────────
 
 
-@router.callback_query(BookingStates.choosing_service, F.data.startswith("svc:"))
-async def choose_service(callback: CallbackQuery, state: FSMContext) -> None:
-    service_id = callback.data.split(":", 1)[1]  # type: ignore[union-attr]
+@router.callback_query(BookingStates.choosing_service, ServiceCB.filter())
+async def choose_service(callback: CallbackQuery, callback_data: ServiceCB, state: FSMContext) -> None:
+    service_id = callback_data.service_id
     cfg = get_config()
     service = cfg.get_service_by_id(service_id)
     if not service:
@@ -277,18 +270,10 @@ async def choose_service(callback: CallbackQuery, state: FSMContext) -> None:
         await state.clear()
         return
 
-    buttons = [
-        [InlineKeyboardButton(
-            text=f"👩‍🎨 {m.name}",
-            callback_data=f"mst:{m.id}",
-        )]
-        for m in staff
-    ]
-    buttons.append([InlineKeyboardButton(text="⬅️ Назад", callback_data=f"cat:{(await state.get_data())['category']}")])
-
+    category = data["category"]
     await callback.message.edit_text(  # type: ignore[union-attr]
-        f"Услуга: *{md(service.name)}* ({service.price}₽)\n\nВыберите {staff_label_single}:",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+        build_master_prompt_text(service.name, service.price, staff_label_single),
+        reply_markup=build_master_keyboard(staff, back_category=category),
         parse_mode="Markdown",
     )
     await state.set_state(BookingStates.choosing_master)
@@ -297,44 +282,66 @@ async def choose_service(callback: CallbackQuery, state: FSMContext) -> None:
 # ── Step 4: Choose date ───────────────────────────────────────────────────────
 
 
-@router.callback_query(BookingStates.choosing_master, F.data.startswith("mst:"))
-async def choose_master(callback: CallbackQuery, state: FSMContext) -> None:
-    master_id = callback.data.split(":", 1)[1]  # type: ignore[union-attr]
+@router.callback_query(BookingStates.choosing_master, MasterCB.filter())
+async def choose_master(callback: CallbackQuery, callback_data: MasterCB, state: FSMContext) -> None:
+    master_id = callback_data.master_id
     cfg = get_config()
-    master = cfg.get_master_by_id(master_id)
     staff_label_single = cfg.business.staff_label.capitalize()
+
+    # "Any available master" — aggregate dates from all eligible masters
+    if master_id == _ANY_MASTER_ID:
+        data = await state.get_data()
+        masters = cfg.get_masters_for_service_at_location(
+            data["service_id"], data.get("location_id"),
+        )
+        if not masters:
+            await callback.answer("Нет доступных специалистов", show_alert=True)
+            return
+
+        all_dates: set[date] = set()
+        for m in masters:
+            all_dates.update(
+                get_available_dates(m.id, days_ahead=cfg.business.booking_days_ahead),
+            )
+        sorted_dates = sorted(all_dates)
+        if not sorted_dates:
+            await callback.message.edit_text(  # type: ignore[union-attr]
+                f"Нет свободных дней в ближайшие {cfg.business.booking_days_ahead} дней 😔",
+            )
+            await state.clear()
+            return
+
+        await state.update_data(
+            master_id=_ANY_MASTER_ID,
+            master_name="Любой свободный",
+            any_master_ids=[m.id for m in masters],
+        )
+        await callback.message.edit_text(  # type: ignore[union-attr]
+            build_date_prompt_text("Любой свободный", staff_label_single),
+            reply_markup=build_date_keyboard(sorted_dates),
+            parse_mode="Markdown",
+        )
+        await state.set_state(BookingStates.choosing_date)
+        return
+
+    master = cfg.get_master_by_id(master_id)
     if not master:
         await callback.answer(f"{staff_label_single} не найден", show_alert=True)
         return
 
-    await state.update_data(master_id=master_id, master_name=master.name)
+    await state.update_data(master_id=master_id, master_name=master.name, any_master_ids=[])
 
-    dates = get_available_dates(master_id, days_ahead=14)
+    dates = get_available_dates(master_id, days_ahead=cfg.business.booking_days_ahead)
     if not dates:
         await callback.message.edit_text(  # type: ignore[union-attr]
-            f"У специалиста {master.name} нет свободных дней в ближайшие 2 недели 😔",
+            f"У специалиста {master.name} нет свободных дней в ближайшие {cfg.business.booking_days_ahead} дней 😔",
         )
         await state.clear()
         return
 
-    # Show dates in rows of 3
-    buttons: list[list[InlineKeyboardButton]] = []
-    row: list[InlineKeyboardButton] = []
-    for d in dates:
-        row.append(InlineKeyboardButton(
-            text=_format_date(d),
-            callback_data=f"date:{d.isoformat()}",
-        ))
-        if len(row) == 3:
-            buttons.append(row)
-            row = []
-    if row:
-        buttons.append(row)
-    buttons.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="back_to_masters")])
-
     await callback.message.edit_text(  # type: ignore[union-attr]
-        f"{staff_label_single}: *{md(master.name)}*\n\nВыберите дату:",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+        build_date_prompt_text(master.name, staff_label_single),
+        reply_markup=build_date_keyboard(dates),
         parse_mode="Markdown",
     )
     await state.set_state(BookingStates.choosing_date)
@@ -348,15 +355,9 @@ async def back_to_masters(callback: CallbackQuery, state: FSMContext) -> None:
     masters = cfg.get_masters_for_service_at_location(data["service_id"], data.get("location_id"))
     staff_label_single = cfg.business.staff_label.lower()
 
-    buttons = [
-        [InlineKeyboardButton(text=f"👩‍🎨 {m.name}", callback_data=f"mst:{m.id}")]
-        for m in masters
-    ]
-    buttons.append([InlineKeyboardButton(text="⬅️ Назад", callback_data=f"cat:{data['category']}")])
-
     await callback.message.edit_text(  # type: ignore[union-attr]
-        f"Услуга: *{md(data['service_name'])}* ({data['price']}₽)\n\nВыберите {staff_label_single}:",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+        build_master_prompt_text(data["service_name"], data["price"], staff_label_single),
+        reply_markup=build_master_keyboard(masters, back_category=data["category"]),
         parse_mode="Markdown",
     )
     await state.set_state(BookingStates.choosing_master)
@@ -365,41 +366,49 @@ async def back_to_masters(callback: CallbackQuery, state: FSMContext) -> None:
 # ── Step 5: Choose time ───────────────────────────────────────────────────────
 
 
-@router.callback_query(BookingStates.choosing_date, F.data.startswith("date:"))
-async def choose_date(callback: CallbackQuery, state: FSMContext) -> None:
-    date_str = callback.data.split(":", 1)[1]  # type: ignore[union-attr]
+@router.callback_query(BookingStates.choosing_date, DateCB.filter())
+async def choose_date(callback: CallbackQuery, callback_data: DateCB, state: FSMContext) -> None:
+    date_str = callback_data.date_str
     data = await state.get_data()
     target_date = date.fromisoformat(date_str)
 
     await state.update_data(booking_date=date_str)
 
-    slots = await get_available_slots(
-        data["master_id"],
-        target_date,
-        data["duration_min"],
-        service_id=data["service_id"],
-    )
-    if not slots:
-        await callback.answer("Нет свободного времени на эту дату 😔", show_alert=True)
-        return
+    any_master_ids = data.get("any_master_ids") or []
 
-    # Show time slots in rows of 4
-    buttons: list[list[InlineKeyboardButton]] = []
-    row: list[InlineKeyboardButton] = []
-    for slot in slots:
-        row.append(InlineKeyboardButton(text=slot, callback_data=f"time:{slot}"))
-        if len(row) == 4:
-            buttons.append(row)
-            row = []
-    if row:
-        buttons.append(row)
-    buttons.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="back_to_dates")])
+    if any_master_ids:
+        # Aggregate slots across all eligible masters
+        slot_to_masters: dict[str, list[str]] = {}
+        for mid in any_master_ids:
+            master_slots = await get_available_slots(
+                mid, target_date, data["duration_min"], service_id=data["service_id"],
+            )
+            for s in master_slots:
+                slot_to_masters.setdefault(s, []).append(mid)
+        slots = sorted(slot_to_masters.keys())
+        if not slots:
+            await callback.answer("Нет свободного времени на эту дату 😔", show_alert=True)
+            return
+        # Store the mapping so we can resolve at time-pick
+        await state.update_data(slot_to_masters=slot_to_masters)
+    else:
+        slots = await get_available_slots(
+            data["master_id"],
+            target_date,
+            data["duration_min"],
+            service_id=data["service_id"],
+        )
+        if not slots:
+            await callback.answer("Нет свободного времени на эту дату 😔", show_alert=True)
+            return
 
     await callback.message.edit_text(  # type: ignore[union-attr]
-        f"{get_config().business.staff_label.capitalize()}: *{md(data['master_name'])}*\n"
-        f"Дата: *{md(_format_date(target_date))}*\n\n"
-        f"Выберите время:",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+        build_time_prompt_text(
+            data["master_name"],
+            target_date,
+            get_config().business.staff_label.capitalize(),
+        ),
+        reply_markup=build_time_keyboard(slots),
         parse_mode="Markdown",
     )
     await state.set_state(BookingStates.choosing_time)
@@ -409,22 +418,20 @@ async def choose_date(callback: CallbackQuery, state: FSMContext) -> None:
 async def back_to_dates(callback: CallbackQuery, state: FSMContext) -> None:
     """Go back to date selection."""
     data = await state.get_data()
-    dates = get_available_dates(data["master_id"], days_ahead=14)
+    any_master_ids = data.get("any_master_ids") or []
+    cfg = get_config()
 
-    buttons: list[list[InlineKeyboardButton]] = []
-    row: list[InlineKeyboardButton] = []
-    for d in dates:
-        row.append(InlineKeyboardButton(text=_format_date(d), callback_data=f"date:{d.isoformat()}"))
-        if len(row) == 3:
-            buttons.append(row)
-            row = []
-    if row:
-        buttons.append(row)
-    buttons.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="back_to_masters")])
+    if any_master_ids:
+        all_dates: set[date] = set()
+        for mid in any_master_ids:
+            all_dates.update(get_available_dates(mid, days_ahead=cfg.business.booking_days_ahead))
+        dates = sorted(all_dates)
+    else:
+        dates = get_available_dates(data["master_id"], days_ahead=cfg.business.booking_days_ahead)
 
     await callback.message.edit_text(  # type: ignore[union-attr]
-        f"{get_config().business.staff_label.capitalize()}: *{md(data['master_name'])}*\n\nВыберите дату:",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+        build_date_prompt_text(data["master_name"], cfg.business.staff_label.capitalize()),
+        reply_markup=build_date_keyboard(dates),
         parse_mode="Markdown",
     )
     await state.set_state(BookingStates.choosing_date)
@@ -433,20 +440,48 @@ async def back_to_dates(callback: CallbackQuery, state: FSMContext) -> None:
 # ── Step 6: Phone number ──────────────────────────────────────────────────────
 
 
-@router.callback_query(BookingStates.choosing_time, F.data.startswith("time:"))
-async def choose_time(callback: CallbackQuery, state: FSMContext) -> None:
-    time_str = callback.data.split(":", 1)[1]  # type: ignore[union-attr]
+@router.callback_query(BookingStates.choosing_time, TimeCB.filter())
+async def choose_time(callback: CallbackQuery, callback_data: TimeCB, state: FSMContext) -> None:
+    time_str = callback_data.time_str
     data = await state.get_data()
     target_date = date.fromisoformat(data["booking_date"])
-    available_slots = await get_available_slots(
-        data["master_id"],
-        target_date,
-        data["duration_min"],
-        service_id=data["service_id"],
-    )
-    if time_str not in available_slots:
-        await callback.answer("Это время уже занято, выберите другой слот.", show_alert=True)
-        return
+    any_master_ids = data.get("any_master_ids") or []
+
+    if any_master_ids:
+        # Resolve "any master" to a specific master who has this slot free
+        slot_to_masters: dict[str, list[str]] = data.get("slot_to_masters") or {}
+        candidates = slot_to_masters.get(time_str, [])
+        if not candidates:
+            await callback.answer("Это время уже занято, выберите другой слот.", show_alert=True)
+            return
+        # Re-verify at least one candidate still has the slot
+        resolved_master_id: str | None = None
+        cfg = get_config()
+        for mid in candidates:
+            live_slots = await get_available_slots(
+                mid, target_date, data["duration_min"], service_id=data["service_id"],
+            )
+            if time_str in live_slots:
+                resolved_master_id = mid
+                break
+        if not resolved_master_id:
+            await callback.answer("Это время уже занято, выберите другой слот.", show_alert=True)
+            return
+        master = cfg.get_master_by_id(resolved_master_id)
+        await state.update_data(
+            master_id=resolved_master_id,
+            master_name=master.name if master else resolved_master_id,
+        )
+    else:
+        available_slots = await get_available_slots(
+            data["master_id"],
+            target_date,
+            data["duration_min"],
+            service_id=data["service_id"],
+        )
+        if time_str not in available_slots:
+            await callback.answer("Это время уже занято, выберите другой слот.", show_alert=True)
+            return
 
     await state.update_data(booking_time=time_str)
 
@@ -664,17 +699,10 @@ async def _show_confirmation(message: types.Message, state: FSMContext) -> None:
             "\n(вносится для подтверждения брони)"
         )
 
-    buttons = InlineKeyboardMarkup(inline_keyboard=[
-        [
-            InlineKeyboardButton(text="✅ Подтвердить", callback_data="confirm_booking"),
-            InlineKeyboardButton(text="❌ Отмена", callback_data="cancel_booking"),
-        ]
-    ])
-
     # Remove contact keyboard
     from bot.handlers.start import main_keyboard
     await message.answer(summary, parse_mode="Markdown", reply_markup=main_keyboard())
-    await message.answer("Подтверждаете запись?", reply_markup=buttons)
+    await message.answer("Подтверждаете запись?", reply_markup=build_booking_confirmation_keyboard())
     await state.set_state(BookingStates.confirming)
 
 

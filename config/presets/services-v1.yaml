@@ -376,3 +376,370 @@ presets:
       - {id: "participants", label: "Количество участников встречи", type: "number", required: true}
       - {id: "equipment", label: "Нужна техника", type: "choice", required: true, options: ["Без техники", "Проектор", "TV-панель", "Флипчарт"]}
       - {id: "comment", label: "Комментарий", type: "text", required: false}
+
+  vet_clinic:
+    business:
+      name: "Vet Care"
+      description: "Ветеринарная клиника"
+      staff_label: "врач"
+      address: "ул. Пример, 60"
+      phone: "+7 900 000-00-13"
+      instagram: "@vetcare_clinic"
+      working_hours:
+        mon: "09:00-21:00"
+        tue: "09:00-21:00"
+        wed: "09:00-21:00"
+        thu: "09:00-21:00"
+        fri: "09:00-21:00"
+        sat: "10:00-18:00"
+        sun: "10:00-16:00"
+      reminder_text: "Напоминаем: если питомцу предстоит операция или анализ крови — не кормить за 8 часов до визита."
+    staff:
+      - id: "vet_anna"
+        name: "Анна Сергеевна"
+        specializations: ["Терапия", "Вакцинация"]
+        schedule: {mon: "09:00-17:00", tue: "09:00-17:00", wed: "11:00-19:00", thu: "09:00-17:00", fri: "11:00-19:00", sat: "10:00-16:00", sun: null}
+    services:
+      - {id: "consult_vet", name: "Приём терапевта", duration_min: 30, price: 1800, category: "Приём"}
+      - {id: "vaccination", name: "Вакцинация", duration_min: 20, price: 2500, category: "Процедуры"}
+      - {id: "checkup", name: "Комплексный осмотр", duration_min: 45, price: 3200, category: "Приём"}
+    faq:
+      - {q: "Нужно ли не кормить питомца?", a: "Да, если планируется анализ крови или операция — не кормить 8 часов."}
+      - {q: "Можно без переноски?", a: "Кошек и мелких животных лучше в переноске, собак — на поводке."}
+    booking_form:
+      - {id: "pet_type", label: "Вид животного", type: "choice", required: true, options: ["Собака", "Кошка", "Грызун", "Птица", "Другое"]}
+      - {id: "pet_name", label: "Кличка питомца", type: "text", required: true}
+      - {id: "comment", label: "Симптомы / причина визита", type: "text", required: false}
+
+  tattoo_studio:
+    business:
+      name: "Ink Master"
+      description: "Тату-студия"
+      staff_label: "мастер"
+      deposit_required: true
+      deposit_amount: 3000
+      address: "ул. Пример, 70"
+      phone: "+7 900 000-00-14"
+      instagram: "@inkmaster_tattoo"
+      working_hours:
+        mon: "12:00-22:00"
+        tue: "12:00-22:00"
+        wed: "12:00-22:00"
+        thu: "12:00-22:00"
+        fri: "12:00-22:00"
+        sat: "12:00-22:00"
+        sun: "12:00-20:00"
+      reminder_text: "Напоминание: выспитесь, не употребляйте алкоголь за сутки до сеанса. Возьмите паспорт."
+    staff:
+      - id: "tattoo_max"
+        name: "Максим"
+        specializations: ["Тату", "Перекрытие"]
+        schedule: {mon: "12:00-20:00", tue: "12:00-20:00", wed: null, thu: "12:00-20:00", fri: "14:00-22:00", sat: "12:00-20:00", sun: "12:00-18:00"}
+    services:
+      - {id: "consult_tattoo", name: "Консультация + эскиз", duration_min: 60, price: 0, category: "Консультации"}
+      - {id: "tattoo_small", name: "Тату до 10 см", duration_min: 120, price: 8000, category: "Тату"}
+      - {id: "tattoo_medium", name: "Тату 10-20 см", duration_min: 180, price: 15000, category: "Тату"}
+      - {id: "tattoo_large", name: "Тату от 20 см (сеанс)", duration_min: 240, price: 20000, category: "Тату"}
+    faq:
+      - {q: "Нужен ли депозит?", a: "Да, 3000₽ для бронирования времени. Входит в стоимость работы."}
+      - {q: "Можно со своим эскизом?", a: "Да, пришлите референс заранее для обсуждения."}
+    booking_form:
+      - {id: "placement", label: "Место нанесения", type: "text", required: true}
+      - {id: "size_approx", label: "Примерный размер (см)", type: "text", required: true}
+      - {id: "comment", label: "Описание идеи / ссылка на референс", type: "text", required: false}
+
+  grooming_salon:
+    business:
+      name: "Fluffy Style"
+      description: "Груминг-салон для собак и кошек"
+      staff_label: "грумер"
+      address: "ул. Пример, 75"
+      phone: "+7 900 000-00-15"
+      instagram: "@fluffy_style"
+      working_hours:
+        mon: "10:00-20:00"
+        tue: "10:00-20:00"
+        wed: "10:00-20:00"
+        thu: "10:00-20:00"
+        fri: "10:00-20:00"
+        sat: "10:00-18:00"
+        sun: null
+      reminder_text: "Напоминание: питомец должен быть выгулян перед визитом. Возьмите ветпаспорт с отметками о прививках."
+    staff:
+      - id: "groomer_lena"
+        name: "Елена"
+        specializations: ["Стрижка", "Мытье"]
+        schedule: {mon: "10:00-18:00", tue: "10:00-18:00", wed: "12:00-20:00", thu: "10:00-18:00", fri: "12:00-20:00", sat: "10:00-16:00", sun: null}
+    services:
+      - {id: "groom_small", name: "Стрижка (до 5 кг)", duration_min: 90, price: 2000, category: "Стрижка"}
+      - {id: "groom_medium", name: "Стрижка (5-15 кг)", duration_min: 120, price: 2800, category: "Стрижка"}
+      - {id: "groom_large", name: "Стрижка (от 15 кг)", duration_min: 150, price: 3500, category: "Стрижка"}
+      - {id: "wash_only", name: "Мытье + сушка", duration_min: 60, price: 1200, category: "Уход"}
+    faq:
+      - {q: "Нужны прививки?", a: "Да, питомец должен быть привит. Возьмите ветпаспорт."}
+    booking_form:
+      - {id: "pet_type", label: "Собака или кошка", type: "choice", required: true, options: ["Собака", "Кошка"]}
+      - {id: "breed", label: "Порода", type: "text", required: true}
+      - {id: "weight", label: "Примерный вес (кг)", type: "number", required: true}
+      - {id: "comment", label: "Пожелания по стрижке", type: "text", required: false}
+
+  law_office:
+    business:
+      name: "Право и Защита"
+      description: "Юридические консультации"
+      staff_label: "юрист"
+      address: "БЦ Пример, офис 305"
+      phone: "+7 900 000-00-16"
+      instagram: ""
+      working_hours:
+        mon: "09:00-18:00"
+        tue: "09:00-18:00"
+        wed: "09:00-18:00"
+        thu: "09:00-18:00"
+        fri: "09:00-17:00"
+        sat: null
+        sun: null
+      reminder_text: "Напоминание: возьмите паспорт и все документы по вашему вопросу (договоры, переписку, чеки)."
+    staff:
+      - id: "lawyer_ivan"
+        name: "Иван Петрович"
+        specializations: ["Гражданское право", "Семейное право"]
+        schedule: {mon: "09:00-17:00", tue: "09:00-17:00", wed: "10:00-18:00", thu: "09:00-17:00", fri: "09:00-16:00", sat: null, sun: null}
+    services:
+      - {id: "consult_law", name: "Консультация (60 мин)", duration_min: 60, price: 5000, category: "Консультации"}
+      - {id: "doc_review", name: "Анализ документов", duration_min: 90, price: 8000, category: "Документы"}
+    faq:
+      - {q: "Работаете с юрлицами?", a: "Да, выставляем счёт и закрывающие документы."}
+    booking_form:
+      - {id: "case_type", label: "Тема вопроса", type: "choice", required: true, options: ["Семейное право", "Недвижимость", "Трудовые споры", "Наследство", "Другое"]}
+      - {id: "comment", label: "Краткое описание ситуации", type: "text", required: false}
+
+  accounting_service:
+    business:
+      name: "Финанс Плюс"
+      description: "Бухгалтерские услуги для ИП и ООО"
+      staff_label: "бухгалтер"
+      address: "Онлайн / офис"
+      phone: "+7 900 000-00-17"
+      instagram: ""
+      working_hours:
+        mon: "09:00-18:00"
+        tue: "09:00-18:00"
+        wed: "09:00-18:00"
+        thu: "09:00-18:00"
+        fri: "09:00-17:00"
+        sat: null
+        sun: null
+      reminder_text: "Напоминание: подготовьте выписки, чеки и документы по операциям за обсуждаемый период."
+    staff:
+      - id: "acc_maria"
+        name: "Мария"
+        specializations: ["ИП", "ООО"]
+        schedule: {mon: "09:00-17:00", tue: "09:00-17:00", wed: "09:00-17:00", thu: "09:00-17:00", fri: "09:00-16:00", sat: null, sun: null}
+    services:
+      - {id: "consult_acc", name: "Консультация (30 мин)", duration_min: 30, price: 2000, category: "Консультации"}
+      - {id: "report_quarter", name: "Квартальный отчёт", duration_min: 60, price: 5000, category: "Отчётность"}
+    faq:
+      - {q: "Работаете удалённо?", a: "Да, большинство вопросов решаем онлайн."}
+    booking_form:
+      - {id: "business_type", label: "Форма бизнеса", type: "choice", required: true, options: ["ИП", "ООО", "Самозанятый", "Физлицо"]}
+      - {id: "comment", label: "Тема консультации", type: "text", required: false}
+
+  optics_store:
+    business:
+      name: "Чёткий Взгляд"
+      description: "Оптика: подбор очков и линз"
+      staff_label: "оптометрист"
+      address: "ТЦ Пример, 2 этаж"
+      phone: "+7 900 000-00-18"
+      instagram: "@clear_vision"
+      working_hours:
+        mon: "10:00-21:00"
+        tue: "10:00-21:00"
+        wed: "10:00-21:00"
+        thu: "10:00-21:00"
+        fri: "10:00-21:00"
+        sat: "10:00-20:00"
+        sun: "11:00-18:00"
+      reminder_text: "Напоминание: возьмите старые очки или рецепт (если есть). Линзы лучше снять за 2 часа до проверки."
+    staff:
+      - id: "opt_elena"
+        name: "Елена"
+        specializations: ["Подбор очков", "Линзы"]
+        schedule: {mon: "10:00-18:00", tue: "10:00-18:00", wed: "12:00-20:00", thu: "10:00-18:00", fri: "12:00-20:00", sat: "10:00-18:00", sun: "11:00-17:00"}
+    services:
+      - {id: "eye_check", name: "Проверка зрения", duration_min: 30, price: 1000, category: "Диагностика"}
+      - {id: "glasses_select", name: "Подбор оправы + линз", duration_min: 45, price: 0, category: "Подбор"}
+      - {id: "lens_fitting", name: "Подбор контактных линз", duration_min: 40, price: 1500, category: "Линзы"}
+    faq:
+      - {q: "Проверка зрения бесплатна?", a: "При покупке очков — да. Отдельно — 1000₽."}
+    booking_form:
+      - {id: "service_goal", label: "Цель визита", type: "choice", required: true, options: ["Новые очки", "Контактные линзы", "Проверка зрения", "Ремонт очков"]}
+      - {id: "comment", label: "Комментарий", type: "text", required: false}
+
+  cleaning_service:
+    business:
+      name: "Чистый Дом"
+      description: "Клининг квартир и офисов"
+      staff_label: "менеджер"
+      address: "Выезд к клиенту"
+      phone: "+7 900 000-00-19"
+      instagram: "@clean_home"
+      working_hours:
+        mon: "08:00-20:00"
+        tue: "08:00-20:00"
+        wed: "08:00-20:00"
+        thu: "08:00-20:00"
+        fri: "08:00-20:00"
+        sat: "09:00-18:00"
+        sun: "09:00-18:00"
+      reminder_text: "Напоминание: убедитесь, что кто-то будет дома для встречи клинера. Уберите ценные и хрупкие предметы."
+    staff:
+      - id: "clean_manager"
+        name: "Диспетчер"
+        specializations: ["Уборка"]
+        schedule: {mon: "08:00-20:00", tue: "08:00-20:00", wed: "08:00-20:00", thu: "08:00-20:00", fri: "08:00-20:00", sat: "09:00-18:00", sun: "09:00-18:00"}
+    services:
+      - {id: "clean_standard", name: "Стандартная уборка", duration_min: 180, price: 3500, category: "Уборка"}
+      - {id: "clean_general", name: "Генеральная уборка", duration_min: 300, price: 7000, category: "Уборка"}
+      - {id: "clean_after_repair", name: "Уборка после ремонта", duration_min: 360, price: 9000, category: "Уборка"}
+    faq:
+      - {q: "Привозите свои средства?", a: "Да, всё необходимое у клинера с собой."}
+    booking_form:
+      - {id: "address", label: "Адрес (улица, дом, квартира)", type: "text", required: true}
+      - {id: "area_sqm", label: "Площадь (м²)", type: "number", required: true}
+      - {id: "rooms", label: "Количество комнат", type: "number", required: true}
+      - {id: "comment", label: "Особые пожелания", type: "text", required: false}
+
+  repair_service:
+    business:
+      name: "Мастер на Час"
+      description: "Ремонт техники и мелкий ремонт"
+      staff_label: "мастер"
+      address: "Выезд к клиенту"
+      phone: "+7 900 000-00-20"
+      instagram: "@master_hour"
+      working_hours:
+        mon: "09:00-21:00"
+        tue: "09:00-21:00"
+        wed: "09:00-21:00"
+        thu: "09:00-21:00"
+        fri: "09:00-21:00"
+        sat: "10:00-19:00"
+        sun: "10:00-18:00"
+      reminder_text: "Напоминание: подготовьте доступ к месту ремонта. Если техника — модель и описание проблемы ускорят диагностику."
+    staff:
+      - id: "repair_alex"
+        name: "Алексей"
+        specializations: ["Сантехника", "Электрика", "Техника"]
+        schedule: {mon: "09:00-19:00", tue: "09:00-19:00", wed: "11:00-21:00", thu: "09:00-19:00", fri: "11:00-21:00", sat: "10:00-18:00", sun: "10:00-16:00"}
+    services:
+      - {id: "repair_plumbing", name: "Сантехник (выезд)", duration_min: 60, price: 2000, category: "Сантехника"}
+      - {id: "repair_electric", name: "Электрик (выезд)", duration_min: 60, price: 2500, category: "Электрика"}
+      - {id: "repair_appliance", name: "Ремонт бытовой техники", duration_min: 90, price: 3000, category: "Техника"}
+    faq:
+      - {q: "Запчасти включены?", a: "Нет, оплачиваются отдельно по факту."}
+    booking_form:
+      - {id: "address", label: "Адрес выезда", type: "text", required: true}
+      - {id: "problem_type", label: "Тип проблемы", type: "choice", required: true, options: ["Сантехника", "Электрика", "Бытовая техника", "Другое"]}
+      - {id: "comment", label: "Описание проблемы", type: "text", required: true}
+
+  nails_studio:
+    business:
+      name: "Nail Art Studio"
+      description: "Маникюр и педикюр"
+      staff_label: "мастер"
+      address: "ул. Пример, 80"
+      phone: "+7 900 000-00-21"
+      instagram: "@nailart_studio"
+      working_hours:
+        mon: "10:00-21:00"
+        tue: "10:00-21:00"
+        wed: "10:00-21:00"
+        thu: "10:00-21:00"
+        fri: "10:00-21:00"
+        sat: "10:00-20:00"
+        sun: "11:00-18:00"
+      reminder_text: "Напоминание: не наносите крем на руки перед визитом — это влияет на стойкость покрытия."
+    staff:
+      - id: "nail_kate"
+        name: "Екатерина"
+        specializations: ["Маникюр", "Педикюр"]
+        schedule: {mon: "10:00-18:00", tue: "10:00-18:00", wed: "12:00-20:00", thu: "10:00-18:00", fri: "12:00-20:00", sat: "10:00-18:00", sun: "11:00-17:00"}
+    services:
+      - {id: "manicure", name: "Маникюр с покрытием", duration_min: 90, price: 2000, category: "Маникюр"}
+      - {id: "pedicure", name: "Педикюр с покрытием", duration_min: 120, price: 2500, category: "Педикюр"}
+      - {id: "nail_design", name: "Дизайн (за ноготь)", duration_min: 10, price: 100, category: "Дизайн"}
+    faq:
+      - {q: "Можно со своим лаком?", a: "Да, но лучше заранее согласовать с мастером."}
+    booking_form:
+      - {id: "service_type", label: "Что делаем", type: "choice", required: true, options: ["Только маникюр", "Только педикюр", "Маникюр + педикюр"]}
+      - {id: "comment", label: "Пожелания по дизайну", type: "text", required: false}
+
+  lashes_brows_studio:
+    business:
+      name: "Brow & Lash Bar"
+      description: "Брови, ресницы, перманент"
+      staff_label: "мастер"
+      address: "ул. Пример, 85"
+      phone: "+7 900 000-00-22"
+      instagram: "@browlash_bar"
+      working_hours:
+        mon: "10:00-21:00"
+        tue: "10:00-21:00"
+        wed: "10:00-21:00"
+        thu: "10:00-21:00"
+        fri: "10:00-21:00"
+        sat: "10:00-19:00"
+        sun: "11:00-17:00"
+      reminder_text: "Напоминание: приходите без макияжа на глазах. За сутки до процедуры не употребляйте кофеин и алкоголь."
+    staff:
+      - id: "brow_anna"
+        name: "Анна"
+        specializations: ["Брови", "Ресницы", "PMU"]
+        schedule: {mon: "10:00-18:00", tue: "10:00-18:00", wed: "12:00-20:00", thu: "10:00-18:00", fri: "12:00-20:00", sat: "10:00-17:00", sun: null}
+    services:
+      - {id: "brow_shape", name: "Коррекция + окрашивание бровей", duration_min: 45, price: 1800, category: "Брови"}
+      - {id: "lash_classic", name: "Наращивание ресниц (классика)", duration_min: 120, price: 3000, category: "Ресницы"}
+      - {id: "lash_volume", name: "Наращивание ресниц (объём)", duration_min: 150, price: 4000, category: "Ресницы"}
+      - {id: "pmu_brows", name: "Перманент бровей", duration_min: 180, price: 8000, category: "PMU"}
+    faq:
+      - {q: "Больно ли делать перманент?", a: "Используем анестезию, ощущения минимальны."}
+    booking_form:
+      - {id: "procedure", label: "Процедура", type: "choice", required: true, options: ["Брови", "Ресницы", "Перманент", "Комплекс"]}
+      - {id: "comment", label: "Пожелания", type: "text", required: false}
+
+  cosmetology_cabinet:
+    business:
+      name: "Skin Clinic"
+      description: "Косметология: чистки, инъекции, уход"
+      staff_label: "косметолог"
+      deposit_required: true
+      deposit_amount: 2000
+      address: "ул. Пример, 90"
+      phone: "+7 900 000-00-23"
+      instagram: "@skin_clinic"
+      working_hours:
+        mon: "10:00-20:00"
+        tue: "10:00-20:00"
+        wed: "10:00-20:00"
+        thu: "10:00-20:00"
+        fri: "10:00-20:00"
+        sat: "10:00-18:00"
+        sun: null
+      reminder_text: "Напоминание: за 3 дня до инъекций исключите алкоголь и разжижающие кровь препараты. Приходите без макияжа."
+    staff:
+      - id: "cosm_olga"
+        name: "Ольга"
+        specializations: ["Чистки", "Инъекции", "Уход"]
+        schedule: {mon: "10:00-18:00", tue: "10:00-18:00", wed: "12:00-20:00", thu: "10:00-18:00", fri: "12:00-20:00", sat: "10:00-16:00", sun: null}
+    services:
+      - {id: "consult_cosm", name: "Консультация косметолога", duration_min: 30, price: 1500, category: "Консультации"}
+      - {id: "cleaning_face", name: "Чистка лица", duration_min: 60, price: 4000, category: "Чистки"}
+      - {id: "botox", name: "Ботулотоксин (1 зона)", duration_min: 30, price: 8000, category: "Инъекции"}
+      - {id: "filler", name: "Филлер (1 мл)", duration_min: 45, price: 15000, category: "Инъекции"}
+    faq:
+      - {q: "Есть противопоказания?", a: "Да, на консультации обсудим ваш анамнез."}
+    booking_form:
+      - {id: "procedure_type", label: "Интересующая процедура", type: "choice", required: true, options: ["Чистка", "Ботокс", "Филлеры", "Уходовая процедура", "Консультация"]}
+      - {id: "comment", label: "Комментарий", type: "text", required: false}

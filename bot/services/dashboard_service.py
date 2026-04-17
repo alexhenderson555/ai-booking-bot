@@ -20,6 +20,11 @@ from openai import (
     RateLimitError,
 )
 
+try:
+    from anthropic import AnthropicError as AnthropicSDKError
+except ImportError:
+    AnthropicSDKError = None  # type: ignore[misc, assignment]
+
 from bot.services.landing_demo_chat import run_demo_chat
 
 from pydantic import ValidationError
@@ -1352,7 +1357,70 @@ async def demo_chat_post_handler(request: web.Request) -> web.Response:
             status=502,
             headers=headers,
         )
-    except Exception:
+    except ImportError as e:
+        logger.warning("Demo chat import failed: %s", e)
+        return web.json_response(
+            {
+                "ok": False,
+                "error": (
+                    "Не установлен пакет для режима Anthropic. На сервере: "
+                    "pip install -r requirements.txt и перезапуск бота."
+                ),
+            },
+            status=503,
+            headers=headers,
+        )
+    except Exception as e:
+        # Anthropic SDK (прокси /v1/messages) — не подкласс openai.APIError
+        if AnthropicSDKError is not None and isinstance(e, AnthropicSDKError):
+            logger.warning("Demo chat Anthropic API: %s", e)
+            return web.json_response(
+                {
+                    "ok": False,
+                    "error": (
+                        "Ошибка API Anthropic (прокси). Проверьте OPENAI_API_KEY, OPENAI_BASE_URL, "
+                        "AI_API_STYLE=anthropic и доступность хоста."
+                    ),
+                },
+                status=502,
+                headers=headers,
+            )
+        _mod = getattr(type(e), "__module__", "") or ""
+        if _mod.startswith("anthropic"):
+            logger.warning("Demo chat anthropic.* error: %s: %s", type(e).__name__, e)
+            return web.json_response(
+                {
+                    "ok": False,
+                    "error": (
+                        "Ошибка Anthropic/прокси. Проверьте ключ, модель и URL; детали в логах сервера."
+                    ),
+                },
+                status=502,
+                headers=headers,
+            )
+        if _mod.startswith(("httpx", "httpcore")):
+            logger.warning("Demo chat HTTP transport: %s: %s", type(e).__name__, e)
+            return web.json_response(
+                {
+                    "ok": False,
+                    "error": (
+                        "Сеть до API ИИ: таймаут, TLS или недоступен хост из OPENAI_BASE_URL. "
+                        "Проверьте firewall на VPS и доступность прокси."
+                    ),
+                },
+                status=502,
+                headers=headers,
+            )
+        if isinstance(e, ConnectionError):
+            logger.warning("Demo chat connection: %s", e)
+            return web.json_response(
+                {
+                    "ok": False,
+                    "error": "Нет соединения с API ИИ с сервера бота. Проверьте сеть и URL прокси.",
+                },
+                status=502,
+                headers=headers,
+            )
         logger.exception("Demo chat failed")
         return web.json_response({"ok": False, "error": "Внутренняя ошибка"}, status=500, headers=headers)
 

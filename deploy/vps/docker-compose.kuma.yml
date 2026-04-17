@@ -1,0 +1,16 @@
+# Uptime Kuma — только мониторинг (отдельно от бота).
+# Запуск на VPS: docker compose -f docker-compose.kuma.yml up -d
+# Панель:127.0.0.1:3001 (доступ с ПК через SSH-туннель — см. KUMA_UPTIME.md).
+
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    container_name: uptime-kuma
+    restart: always
+    volumes:
+      - uptime-kuma:/app/data
+    ports:
+      - "127.0.0.1:3001:3001"
+
+volumes:
+  uptime-kuma:

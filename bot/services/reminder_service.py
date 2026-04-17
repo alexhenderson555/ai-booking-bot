@@ -6,8 +6,7 @@ import logging
 from datetime import datetime, timedelta
 
 from aiogram import Bot
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
-
+from bot.keyboards.booking import build_booking_reminder_actions_keyboard
 from bot.models.database import get_client_meta, get_unreminded_bookings, mark_reminder_sent
 from bot.services import channel_delivery
 from bot.utils.config_loader import get_config
@@ -50,13 +49,20 @@ async def check_and_send_reminders(bot: Bot) -> None:
         staff_label = cfg.business.staff_label.capitalize()
 
         loc_addr = cfg.resolve_location_address((b.get("location_id") or "") or None)
+
+        # Кастомный текст напоминания из конфига (если задан)
+        custom_reminder = cfg.business.reminder_text.strip()
+        custom_block_md = f"\n\n💡 _{custom_reminder}_" if custom_reminder else ""
+        custom_block_plain = f"\n\n{custom_reminder}" if custom_reminder else ""
+
         text_md = (
             f"⏰ *Напоминание!*\n\n"
             f"Через ~1 час у вас запись:\n"
             f"💇 {s_name}\n"
             f"👩‍🎨 {staff_label}: {m_name}\n"
             f"🕐 Время: {b['booking_time']}\n"
-            f"📍 {loc_addr}\n\n"
+            f"📍 {loc_addr}"
+            f"{custom_block_md}\n\n"
             f"Подтвердите визит или отмените запись:"
         )
         text_plain = (
@@ -64,17 +70,11 @@ async def check_and_send_reminders(bot: Bot) -> None:
             f"{s_name}\n"
             f"{staff_label}: {m_name}\n"
             f"Время: {b['booking_time']}\n"
-            f"Адрес: {loc_addr}\n\n"
+            f"Адрес: {loc_addr}"
+            f"{custom_block_plain}\n\n"
             f"Чтобы подтвердить или отменить — напишите об этом в ответ боту."
         )
-        actions = InlineKeyboardMarkup(
-            inline_keyboard=[
-                [
-                    InlineKeyboardButton(text="✅ Я приду", callback_data=f"confirm_bk:{b['id']}"),
-                    InlineKeyboardButton(text="❌ Отменить", callback_data=f"cancel_bk:{b['id']}"),
-                ]
-            ]
-        )
+        actions = build_booking_reminder_actions_keyboard(b["id"])
 
         internal_id = b["client_telegram_id"]
         meta = await get_client_meta(internal_id)

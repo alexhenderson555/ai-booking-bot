@@ -74,3 +74,28 @@ booking_form:
   label: Комментарий
   type: text
   required: false
+
+# ── Ниже — опциональные блоки (white-label, филиалы, уведомления). Примеры:
+# human_contact:
+#   telegram: https://t.me/your_salon
+#   vk: https://vk.com/your_salon
+#   max_phone: "+7 900 000-00-00"
+# business:  # доп. к уже заданным полям:
+#   deposit_refund_percent_on_cancel: 100
+#   booking_ask_display_name: true
+#   booking_use_messenger_profile_name: true
+
+# branding:
+#   btn_book: "📋 Запись"
+#   welcome_tagline: "Я помогу с записью и вопросами:"
+# locations:
+#   - id: west
+#     name: Запад
+#     address: ул. Пример, 1
+#     phone: +7 900 000-00-00
+# notifications:
+#   extra_telegram_chat_ids: [123456789]
+#   events:
+#     new_booking: true
+#     cancellation: true
+#     reschedule: true

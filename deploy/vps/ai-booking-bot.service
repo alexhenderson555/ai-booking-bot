@@ -1,0 +1,20 @@
+[Unit]
+Description=AI Booking Bot (Telegram + dashboard)
+After=network-online.target redis-server.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=aiobot
+Group=aiobot
+WorkingDirectory=/opt/ai-booking-bot
+EnvironmentFile=/opt/ai-booking-bot/.env
+ExecStart=/opt/ai-booking-bot/venv/bin/python -m bot.main
+Restart=on-failure
+RestartSec=5
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

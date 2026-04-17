@@ -1,12 +1,21 @@
 # Environment
 .env
+landing/demo-chat.local.js
 venv/
 __pycache__/
 *.pyc
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Claude Code / AI session artifacts
+*-this-session-is-being-continued-*.txt
 
 # Data
 data/*.db
 data/*.db-journal
+data/google_calendar_id.txt
 
 # Google credentials
 config/credentials.json

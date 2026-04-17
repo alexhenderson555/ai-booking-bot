@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Аудит записи — сколько денег теряет ваш бизнес?</title>
+  <meta name="description" content="Бесплатный калькулятор потерь для салонов, клиник и сервисов. Узнайте, сколько денег вы теряете на неявках, ручной записи и упущенных клиентах." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Outfit:wght@300;400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Outfit:wght@300;400;500;600&display=swap" /></noscript>
+  <link rel="icon" href="../landing/favicon.svg" type="image/svg+xml" />
+  <link rel="canonical" href="https://zapiis.ru/audit/" />
+  <meta property="og:title" content="Аудит записи — сколько денег теряет ваш бизнес?" />
+  <meta property="og:description" content="Бесплатный калькулятор потерь для салонов, клиник и сервисов. Узнайте реальные цифры за 2 минуты." />
+  <meta property="og:url" content="https://zapiis.ru/audit/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ru_RU" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Аудит записи — сколько денег теряет ваш бизнес?" />
+  <meta name="twitter:description" content="Бесплатный калькулятор потерь для салонов, клиник и сервисов." />
+  <meta name="theme-color" content="#0a0806" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="roboto-font.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner wrap">
+      <a href="https://zapiis.ru/" class="logo" aria-label="запИИсь — на главную">зап<span class="brand-ii">ИИ</span>сь</a>
+      <nav class="nav-panel">
+        <a href="https://zapiis.ru/#features">Возможности</a>
+        <a href="https://zapiis.ru/#pricing">Тарифы</a>
+        <a class="nav-cta" href="https://t.me/alexhenderson">Связаться</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="wrap hero-layout">
+        <div class="hero-copy">
+          <p class="eyebrow" data-reveal>Бесплатный калькулятор · 2 минуты · PDF-отчёт с планом</p>
+          <h1 data-reveal>Сколько денег<br /><span class="hl">теряет ваш бизнес?</span></h1>
+          <p class="lead" data-reveal>
+            Неявки, ручная запись, упущенные клиенты в нерабочее время — посчитаем реальные потери и покажем, как их вернуть.
+          </p>
+          <div class="hero-actions" data-reveal>
+            <a class="btn btn-primary" href="#audit-form">Рассчитать потери</a>
+          </div>
+        </div>
+        <div class="hero-visual" data-reveal>
+          <div class="audit-preview">
+            <div class="preview-card preview-card--loss">
+              <span class="preview-label">Потери в месяц</span>
+              <span class="preview-value">73 000 ₽</span>
+            </div>
+            <div class="preview-card preview-card--time">
+              <span class="preview-label">Часов на записи</span>
+              <span class="preview-value">25 ч</span>
+            </div>
+            <div class="preview-card preview-card--noshow">
+              <span class="preview-label">Неявки</span>
+              <span class="preview-value">12%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Audit Form -->
+    <section class="section audit-section" id="audit-form">
+      <div class="wrap">
+        <header class="section-head section-head--center" data-reveal>
+          <h2 class="section-title">Введите данные о бизнесе</h2>
+          <p class="section-sub">Все расчёты происходят в браузере — данные никуда не отправляются</p>
+        </header>
+
+        <form class="audit-form" id="auditForm" autocomplete="off">
+          <!-- Секция 1: Основное -->
+          <div class="form-section" data-reveal>
+            <h3 class="form-section-title">Основные параметры</h3>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="niche">Ниша бизнеса</label>
+                <select id="niche" required>
+                  <option value="">Выберите...</option>
+                  <option value="beauty">Салон красоты</option>
+                  <option value="barbershop">Барбершоп</option>
+                  <option value="clinic">Клиника / Стоматология</option>
+                  <option value="auto">Автосервис</option>
+                  <option value="fitness">Фитнес / Йога</option>
+                  <option value="education">Репетиторы / Курсы</option>
+                  <option value="vet">Ветеринария</option>
+                  <option value="psychology">Психология / психотерапия</option>
+                  <option value="massage">Массаж / СПА</option>
+                  <option value="nails">Маникюр / педикюр</option>
+                  <option value="lashes_brows">Брови / ресницы / PMU</option>
+                  <option value="cosmetology">Косметолог (кабинет)</option>
+                  <option value="photo">Фото / фотостудия</option>
+                  <option value="tattoo">Тату / пирсинг</option>
+                  <option value="grooming">Зоосалон / груминг</option>
+                  <option value="law">Юридические консультации</option>
+                  <option value="accounting">Бухгалтер / финансы для бизнеса</option>
+                  <option value="optics">Оптика (подбор / приём)</option>
+                  <option value="cleaning">Клининг</option>
+                  <option value="repair">Ремонт техники / мастер на час</option>
+                  <option value="other">Другое</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="masters">Количество мастеров / специалистов</label>
+                <input type="number" id="masters" min="1" max="100" value="3" required />
+              </div>
+              <div class="form-field">
+                <label for="avgCheck">Средний чек (₽)</label>
+                <input type="number" id="avgCheck" min="100" max="100000" value="2000" required />
+              </div>
+              <div class="form-field">
+                <label for="bookingsDay">Записей в день (всего)</label>
+                <input type="number" id="bookingsDay" min="1" max="500" value="15" required />
+              </div>
+            </div>
+          </div>
+
+          <!-- Секция 2: Рабочий режим -->
+          <div class="form-section" data-reveal>
+            <h3 class="form-section-title">Режим работы</h3>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="workHours">Часов работы в день</label>
+                <input type="number" id="workHours" min="4" max="24" value="10" required />
+              </div>
+              <div class="form-field">
+                <label for="workDays">Рабочих дней в неделю</label>
+                <input type="number" id="workDays" min="1" max="7" value="6" required />
+              </div>
+              <div class="form-field">
+                <label for="avgServiceTime">Средняя длительность услуги (минут)</label>
+                <input type="number" id="avgServiceTime" min="10" max="480" value="60" required />
+              </div>
+              <div class="form-field">
+                <label for="city">Город</label>
+                <select id="city">
+                  <option value="moscow">Москва</option>
+                  <option value="spb">Санкт-Петербург</option>
+                  <option value="million">Города-миллионники</option>
+                  <option value="large">Крупные города (300-1000 тыс.)</option>
+                  <option value="medium">Средние города (100-300 тыс.)</option>
+                  <option value="small">Малые города (&lt;100 тыс.)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Секция 3: Финансы -->
+          <div class="form-section" data-reveal>
+            <h3 class="form-section-title">Финансовые показатели</h3>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="adminSalary">Зарплата админа/ресепшен (₽/мес)</label>
+                <input type="number" id="adminSalary" min="0" max="200000" value="45000" />
+              </div>
+              <div class="form-field">
+                <label for="rentCost">Аренда в месяц (₽)</label>
+                <input type="number" id="rentCost" min="0" max="1000000" value="80000" />
+              </div>
+              <div class="form-field">
+                <label for="avgMargin">Маржинальность услуг (%)</label>
+                <input type="number" id="avgMargin" min="10" max="90" value="50" />
+              </div>
+              <div class="form-field">
+                <label for="repeatRate">Доля повторных клиентов (%)</label>
+                <input type="number" id="repeatRate" min="0" max="100" value="60" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Секция 4: Текущая ситуация -->
+          <div class="form-section" data-reveal>
+            <h3 class="form-section-title">Текущая ситуация с записью</h3>
+            <div class="form-grid">
+              <div class="form-field form-field--slider">
+                <label for="manualPercent">Записей вручную (телефон, чат, Direct)</label>
+                <div class="slider-wrap">
+                  <input type="range" id="manualPercent" min="0" max="100" value="70" />
+                  <output id="manualPercentOut">70%</output>
+                </div>
+              </div>
+              <div class="form-field form-field--slider">
+                <label for="noShowPercent">Процент неявок (no-show)</label>
+                <div class="slider-wrap">
+                  <input type="range" id="noShowPercent" min="0" max="50" value="12" />
+                  <output id="noShowPercentOut">12%</output>
+                </div>
+              </div>
+              <div class="form-field form-field--slider">
+                <label for="cancellationPercent">Процент отмен (предупредили заранее)</label>
+                <div class="slider-wrap">
+                  <input type="range" id="cancellationPercent" min="0" max="30" value="8" />
+                  <output id="cancellationPercentOut">8%</output>
+                </div>
+              </div>
+              <div class="form-field">
+                <label for="timePerBooking">Минут на одну запись вручную</label>
+                <input type="number" id="timePerBooking" min="1" max="30" value="5" required />
+              </div>
+              <div class="form-field form-field--toggle">
+                <label>Есть онлайн-запись сейчас?</label>
+                <div class="toggle-group">
+                  <label class="toggle-option">
+                    <input type="radio" name="hasOnline" value="yes" />
+                    <span>Да</span>
+                  </label>
+                  <label class="toggle-option">
+                    <input type="radio" name="hasOnline" value="no" checked />
+                    <span>Нет</span>
+                  </label>
+                </div>
+              </div>
+              <div class="form-field form-field--toggle">
+                <label>Отправляете напоминания клиентам?</label>
+                <div class="toggle-group">
+                  <label class="toggle-option">
+                    <input type="radio" name="hasReminders" value="yes" />
+                    <span>Да</span>
+                  </label>
+                  <label class="toggle-option">
+                    <input type="radio" name="hasReminders" value="no" checked />
+                    <span>Нет</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions" data-reveal>
+            <button type="submit" class="btn btn-primary btn-lg">Рассчитать потери</button>
+            <p class="form-method-link"><a href="#method" class="js-toggle-method">Как считаем?</a></p>
+          </div>
+        </form>
+
+        <!-- Methodology (hidden by default) -->
+        <div class="method-block" id="method" style="display: none;">
+          <h3>Методология расчёта</h3>
+          <div class="method-grid">
+            <div class="method-item">
+              <h4>Потери на неявках</h4>
+              <p>Записей × % неявок × Чек × Маржа. Считаем маржу, а не полный чек — материалы при неявке не тратятся.</p>
+            </div>
+            <div class="method-item">
+              <h4>Время админа</h4>
+              <p>Записей × % ручных × Минут на запись. Стоимость = часы × почасовая ставка (зарплата ÷ рабочие часы).</p>
+            </div>
+            <div class="method-item">
+              <h4>Упущенные записи</h4>
+              <p>Без онлайн: доля обращений вне смены считается от графика (закрытые часы × низкий спрос ночью/в выходные — большинство записей всё же днём). С онлайном — остаточные 3%.</p>
+            </div>
+            <div class="method-item">
+              <h4>Эффект напоминаний</h4>
+              <p>Напоминания за 24ч + за 1ч снижают неявки на 40-60%. Берём консервативно — 60% от потерь.</p>
+            </div>
+            <div class="method-item">
+              <h4>Загрузка</h4>
+              <p>Слотов = Часы × (60 ÷ Длительность) × Дни × Мастера. Загрузка = Записи ÷ Слоты.</p>
+            </div>
+            <div class="method-item">
+              <h4>Бенчмарки</h4>
+              <p>Норма неявок и загрузки по нишам — отраслевые ориентиры 2025-2026 (Sostav, CheckIndex, YooMoney).</p>
+            </div>
+          </div>
+          <p class="method-note">Коэффициенты консервативные: 50% от неявок, 30% от простоя, ночные упущения — по графику (обычно около 5–10% потока). Реальный эффект часто выше.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results (hidden until calculated) -->
+    <section class="section results-section" id="results" style="display: none;">
+      <div class="wrap">
+        <header class="section-head section-head--center">
+          <h2 class="section-title">Результаты аудита</h2>
+          <p class="section-sub" id="resultsNiche">Ваш бизнес: Салон красоты</p>
+        </header>
+
+        <!-- Summary Card -->
+        <div class="summary-card" data-reveal>
+          <div class="summary-main">
+            <span class="summary-label">Общие потери в месяц</span>
+            <span class="summary-value" id="totalLoss">0 ₽</span>
+          </div>
+          <div class="summary-sub">
+            <span>или <strong id="totalLossYear">0 ₽</strong> в год</span>
+          </div>
+        </div>
+
+        <!-- Metrics Grid -->
+        <div class="metrics-grid">
+          <article class="metric-card" id="metricNoShow" data-reveal>
+            <div class="metric-status"></div>
+            <h3 class="metric-title">Потери на неявках</h3>
+            <span class="metric-value">0 ₽</span>
+            <p class="metric-desc">Клиенты записались, но не пришли</p>
+          </article>
+          <article class="metric-card" id="metricManual" data-reveal>
+            <div class="metric-status"></div>
+            <h3 class="metric-title">Время на ручную запись</h3>
+            <span class="metric-value">0 ч</span>
+            <p class="metric-desc">Часов в месяц тратит админ</p>
+          </article>
+          <article class="metric-card" id="metricAfterHours" data-reveal>
+            <div class="metric-status"></div>
+            <h3 class="metric-title">Упущено в нерабочее время</h3>
+            <span class="metric-value">0 ₽</span>
+            <p class="metric-desc">Клиенты хотели записаться ночью/в выходной</p>
+          </article>
+          <article class="metric-card" id="metricReminder" data-reveal>
+            <div class="metric-status"></div>
+            <h3 class="metric-title">Потенциал напоминаний</h3>
+            <span class="metric-value">0 ₽</span>
+            <p class="metric-desc">Можно сохранить с напоминаниями</p>
+          </article>
+          <article class="metric-card" id="metricLoad" data-reveal>
+            <div class="metric-status"></div>
+            <h3 class="metric-title">Загрузка мастеров</h3>
+            <span class="metric-value">0%</span>
+            <p class="metric-desc">Средняя заполненность расписания</p>
+          </article>
+          <article class="metric-card" id="metricAdminCost" data-reveal>
+            <div class="metric-status"></div>
+            <h3 class="metric-title">Стоимость времени админа</h3>
+            <span class="metric-value">0 ₽</span>
+            <p class="metric-desc">Если считать 400 ₽/час</p>
+          </article>
+        </div>
+
+        <!-- Recommendations -->
+        <div class="recommendations" id="recommendations">
+          <h3 class="recommendations-title" data-reveal>Рекомендации</h3>
+          <div class="recommendations-grid" id="recommendationsGrid">
+            <!-- Dynamically filled -->
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="results-actions" data-reveal>
+          <button type="button" class="btn btn-primary btn-lg" id="downloadPdf">Скачать PDF-отчёт</button>
+          <a href="https://zapiis.ru/" class="btn btn-line btn-lg">Обсудить внедрение запИИсь</a>
+        </div>
+        <p class="pdf-note" data-reveal>В PDF — метрики, бенчмарки, LTV, структура потерь, персональный 30-дневный план и блок «что вернуть в первый месяц» с контактами для разбора под ваши цифры</p>
+
+        <!-- Hidden PDF Report Template (rendered by html2canvas) -->
+        <div id="pdf-report-container" style="position:absolute;left:-9999px;top:0;width:800px;background:#fcf9f4;font-family:'Outfit',sans-serif;"></div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="section section-cta" id="cta">
+      <div class="wrap">
+        <div class="cta-card" data-reveal>
+          <div class="cta-copy">
+            <h2>Хотите вернуть эти деньги?</h2>
+            <p>
+              <strong>зап<span class="brand-ii">ИИ</span>сь</strong> — онлайн-запись через Telegram, VK и MAX.
+              Напоминания, защита от двойной брони, дашборд загрузки. Клиенты записываются сами — 24/7.
+            </p>
+          </div>
+          <div class="cta-actions">
+            <a class="btn btn-primary btn-lg" href="https://t.me/alexhenderson">Обсудить в Telegram</a>
+            <a class="btn btn-line btn-lg" href="https://zapiis.ru/">Узнать больше</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span class="footer-brand">зап<span class="brand-ii">ИИ</span>сь</span>
+      <p class="footer-tagline">Онлайн-запись для малого бизнеса</p>
+      <p class="footer-copy">
+        © <span id="y"></span> зап<span class="brand-ii">ИИ</span>сь ·
+        <a href="https://zapiis.ru/">zapiis.ru</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+  <script src="analytics.js?v=2"></script>
+  <noscript>
+    <div>
+      <img
+        src="https://mc.yandex.ru/watch/108491219"
+        style="position: absolute; left: -9999px"
+        alt="Яндекс Метрика"
+      />
+    </div>
+  </noscript>
+  <script>
+    document.getElementById("y").textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>

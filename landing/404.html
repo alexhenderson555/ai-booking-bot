@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Страница не найдена — запИИсь</title>
+  <meta name="robots" content="noindex" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#0a0806" />
+</head>
+<body>
+  <header class="site-header site-header--simple">
+    <div class="header-inner wrap">
+      <a href="index.html" class="logo" aria-label="запИИсь — на главную">зап<span class="brand-ii">ИИ</span>сь</a>
+      <nav class="nav-panel" aria-label="Навигация">
+        <a href="index.html">На главную</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="legal-page">
+    <div class="legal-doc" style="text-align: center">
+      <h1 style="font-size: clamp(3rem, 10vw, 5rem); margin-bottom: 0.5rem; color: var(--muted)">404</h1>
+      <p class="legal-meta" style="margin-bottom: 2rem">Такой страницы нет — возможно, ссылка устарела.</p>
+      <p><a class="btn btn-primary" href="index.html">На главную</a></p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p class="footer-legal">
+        <a href="privacy.html">Конфиденциальность</a>
+        <span class="footer-dot" aria-hidden="true">·</span>
+        <a href="terms.html">Оферта</a>
+      </p>
+      <p class="footer-copy">© <span id="y"></span> · <a href="https://zapiis.ru/">zapiis.ru</a></p>
+    </div>
+  </footer>
+  <script src="app.js"></script>
+  <script src="analytics.js?v=2"></script>
+  <noscript>
+    <div>
+      <img
+        src="https://mc.yandex.ru/watch/108491219"
+        style="position: absolute; left: -9999px"
+        alt=""
+      />
+    </div>
+  </noscript>
+  <script>
+    document.getElementById("y").textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
