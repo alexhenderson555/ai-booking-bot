@@ -11,6 +11,7 @@ from typing import Any
 from aiogram.types import InlineKeyboardMarkup
 from openai import AsyncOpenAI
 
+from bot.services import ai_errors
 from bot.services.chat_history import ChatHistoryStore
 from bot.services.ai_intent import Intent, _detect_intent_keywords, _is_services_list_question, ai_enabled
 from bot.services.ai_prompts import build_system_prompt
@@ -540,8 +541,10 @@ async def _chat_with_anthropic(
                         )
                         if keyboard:
                             last_keyboard = keyboard
-                    except (json.JSONDecodeError, Exception):
-                        pass
+                    except json.JSONDecodeError as e:
+                        logger.debug("Tool %s returned non-JSON (%s); skipping keyboard", fn_name, e)
+                    except Exception as e:  # keyboard building is best-effort; don't fail the reply
+                        logger.debug("Keyboard build failed for %s: %s", fn_name, e, exc_info=True)
 
                 continue
 
@@ -578,13 +581,19 @@ async def _chat_with_anthropic(
             text="Извините, что-то пошло не так. Попробуйте ещё раз или используйте кнопки меню."
         )
 
-    except Exception:
-        logger.warning("Anthropic chat completion failed, using fallback reply", exc_info=True)
+    except Exception as exc:
+        category = ai_errors.classify(exc)
+        ai_errors.log_exception(category, exc, "anthropic chat")
         soft = _booking_flow_error_reply(message, _get_history(user_id))
         if soft:
             history.append({"role": "assistant", "content": soft})
             _trim_history(user_id)
             return ChatResponse(text=soft)
+        categorized = ai_errors.user_message_for(category)
+        if categorized:
+            history.append({"role": "assistant", "content": categorized})
+            _trim_history(user_id)
+            return ChatResponse(text=categorized)
         return ChatResponse(text=_fallback_reply(message))
 
 
@@ -686,18 +695,19 @@ async def chat(user_id: int, message: str) -> ChatResponse:
                     messages.append(tool_msg)
                     history.append(tool_msg)
 
-                    # Try to build inline keyboard from tool result
+                    # Try to build inline keyboard from tool result (best-effort).
                     try:
                         result_data = json.loads(result)
-                        # Update context with tool args for keyboard building
                         tool_context.update(fn_args)
                         keyboard = _build_inline_keyboard_for_tool_result(
                             fn_name, result_data, tool_context
                         )
                         if keyboard:
                             last_keyboard = keyboard
-                    except (json.JSONDecodeError, Exception):
-                        pass
+                    except json.JSONDecodeError as e:
+                        logger.debug("Tool %s returned non-JSON (%s); skipping keyboard", fn_name, e)
+                    except Exception as e:
+                        logger.debug("Keyboard build failed for %s: %s", fn_name, e, exc_info=True)
 
                 continue
 
@@ -737,14 +747,20 @@ async def chat(user_id: int, message: str) -> ChatResponse:
             text="Извините, что-то пошло не так. Попробуйте ещё раз или используйте кнопки меню."
         )
 
-    except Exception:
-        logger.warning("Chat completion failed, using fallback reply", exc_info=True)
+    except Exception as exc:
+        category = ai_errors.classify(exc)
+        ai_errors.log_exception(category, exc, "openai chat")
         hist = _get_history(user_id)
         soft = _booking_flow_error_reply(message, hist)
         if soft:
             history.append({"role": "assistant", "content": soft})
             _trim_history(user_id)
             return ChatResponse(text=soft)
+        categorized = ai_errors.user_message_for(category)
+        if categorized:
+            history.append({"role": "assistant", "content": categorized})
+            _trim_history(user_id)
+            return ChatResponse(text=categorized)
         return ChatResponse(text=_fallback_reply(message))
 
 
