@@ -140,11 +140,29 @@ async def _run_migrations(db: aiosqlite.Connection) -> None:
         await _migrate_client_channel_columns(db)
         await _migrate_bookings_extensions(db)
         await _configure_slot_index(db)
+        await _create_reminder_index(db)
         await db.commit()
     except Exception:
         await db.rollback()
         logger.exception("Schema migration failed — database rolled back")
         raise
+
+
+async def _create_reminder_index(db: aiosqlite.Connection) -> None:
+    """Partial index that covers the hot reminder-scan query.
+
+    Without it SQLite has to walk the full bookings table every 5 minutes
+    looking for rows where status='confirmed' AND reminder_sent=0. The partial
+    index contains only the tiny subset we actually care about, so lookups
+    stay O(log n) regardless of total bookings.
+    """
+    await db.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_bookings_reminder_pending
+        ON bookings(booking_date, booking_time)
+        WHERE status = 'confirmed' AND reminder_sent = 0
+        """
+    )
 
 
 async def _migrate_bookings_extensions(db: aiosqlite.Connection) -> None:
@@ -430,13 +448,21 @@ async def set_google_event_id(booking_id: int, event_id: str) -> None:
 
 
 async def get_unreminded_bookings(target_date: str, target_time_before: str) -> list[dict]:
-    """Return confirmed bookings that haven't had a reminder sent yet,
-    for the given date with booking_time <= target_time_before."""
+    """Return confirmed bookings due for a reminder, each row enriched with
+    the client's channel and peer id so callers don't need an extra query per booking.
+
+    LEFT JOIN — legacy rows without client channel fall back to 'telegram' downstream.
+    """
     db = await get_db()
     cur = await db.execute(
         """
-        SELECT * FROM bookings
-        WHERE booking_date = ? AND booking_time <= ? AND status = ? AND reminder_sent = 0
+        SELECT b.*, c.channel AS client_channel, c.channel_peer_id AS client_peer_id
+        FROM bookings b
+        LEFT JOIN clients c ON c.telegram_id = b.client_telegram_id
+        WHERE b.booking_date = ?
+          AND b.booking_time <= ?
+          AND b.status = ?
+          AND b.reminder_sent = 0
         """,
         (target_date, target_time_before, BookingStatus.CONFIRMED),
     )

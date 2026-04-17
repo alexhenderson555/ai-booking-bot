@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 
 from aiogram import Bot
 from bot.keyboards.booking import build_booking_reminder_actions_keyboard
-from bot.models.database import get_client_meta, get_unreminded_bookings, mark_reminder_sent
+from bot.models.database import get_unreminded_bookings, mark_reminder_sent
 from bot.services import channel_delivery
 from bot.utils.config_loader import get_config
 from bot.utils.timezone import now_tz
@@ -77,8 +77,9 @@ async def check_and_send_reminders(bot: Bot) -> None:
         actions = build_booking_reminder_actions_keyboard(b["id"])
 
         internal_id = b["client_telegram_id"]
-        meta = await get_client_meta(internal_id)
-        channel = (meta.get("channel") if meta else None) or "telegram"
+        # Channel info is already joined into the row by get_unreminded_bookings,
+        # so we avoid an extra DB round-trip per booking.
+        channel = (b.get("client_channel") or "telegram")
 
         try:
             if channel == "telegram":
