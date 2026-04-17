@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import random
 import signal
 import sys
 from pathlib import Path
@@ -12,6 +13,12 @@ from aiohttp import web
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.client.session.aiohttp import AiohttpSession
+from aiogram.exceptions import (
+    TelegramNetworkError,
+    TelegramRetryAfter,
+    TelegramServerError,
+    TelegramUnauthorizedError,
+)
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.fsm.storage.redis import RedisStorage
 from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
@@ -60,6 +67,12 @@ if settings.log_format == "json":
         _handler.setFormatter(_JsonFormatter())
 
 logger = logging.getLogger(__name__)
+
+
+def _polling_backoff(attempt: int, base: float, cap: float) -> float:
+    """Exponential backoff with full jitter, capped at `cap`. ``attempt`` starts at 1."""
+    deterministic = min(base * (2 ** max(0, attempt - 1)), cap)
+    return random.uniform(0, deterministic)
 
 
 async def main() -> None:
@@ -198,14 +211,69 @@ async def main() -> None:
         tasks: list[asyncio.Task[None]] = []
     else:
         # ── Polling mode (default) ──
+        max_retries = settings.telegram_polling_max_retries
+        base_delay = settings.telegram_polling_retry_base_delay
+        max_delay = settings.telegram_polling_retry_max_delay
+
         async def run_telegram_polling() -> None:
+            """Poll Telegram with classified error handling and bounded retries.
+
+            - ``TelegramUnauthorizedError`` → stop immediately (bad token, retrying won't help).
+            - ``TelegramRetryAfter`` → sleep exactly the duration Telegram requested, no penalty.
+            - Network / server errors → exponential backoff with jitter, counted against max_retries.
+            - Anything else → logged with traceback, same bounded retry path.
+
+            The retry counter resets after 60s of uptime so rare transient issues
+            don't accumulate toward the limit over long-running processes.
+            """
+            attempts = 0
+            loop = asyncio.get_running_loop()
             while True:
+                started_at = loop.time()
+                reason: str
                 try:
                     await dp.start_polling(bot, polling_timeout=60)
-                    break
-                except Exception:
-                    logger.exception("Telegram polling failed, retrying in 5 seconds")
-                    await asyncio.sleep(5)
+                    return
+                except TelegramUnauthorizedError:
+                    logger.critical(
+                        "Telegram rejected bot token (401) — check TELEGRAM_BOT_TOKEN. Exiting."
+                    )
+                    raise
+                except TelegramRetryAfter as e:
+                    wait = float(getattr(e, "retry_after", base_delay))
+                    logger.warning("Telegram flood control: sleeping %.0fs as requested", wait)
+                    await asyncio.sleep(wait)
+                    continue
+                except (TelegramNetworkError, TelegramServerError) as e:
+                    reason = f"{type(e).__name__}: {e}"
+                    logger.warning("Telegram transport issue: %s", reason)
+                except Exception as e:  # noqa: BLE001 — classified above; last-resort bucket
+                    reason = f"{type(e).__name__}: {e}"
+                    logger.exception("Unexpected polling error")
+
+                if loop.time() - started_at > 60:
+                    attempts = 0
+                attempts += 1
+
+                if max_retries and attempts > max_retries:
+                    logger.critical(
+                        "Polling failed %d times in a row — giving up (%s)",
+                        attempts - 1,
+                        reason,
+                    )
+                    raise RuntimeError(
+                        f"Telegram polling failed after {max_retries} retries: {reason}"
+                    )
+
+                delay = _polling_backoff(attempts, base_delay, max_delay)
+                logger.warning(
+                    "Polling retry %d/%s in %.1fs (%s)",
+                    attempts,
+                    max_retries or "∞",
+                    delay,
+                    reason,
+                )
+                await asyncio.sleep(delay)
 
         tasks: list[asyncio.Task[None]] = [asyncio.create_task(run_telegram_polling())]
 

@@ -70,6 +70,12 @@ class Settings(BaseSettings):
     webhook_path: str = "/webhook/telegram"
     webhook_secret: str = ""  # Optional token for Telegram to verify webhook requests
 
+    # Polling resilience: 0 = retry forever; N = give up after N consecutive failures.
+    # Counter resets after 60s of successful uptime (so rare transient issues don't exhaust it).
+    telegram_polling_max_retries: int = 30
+    telegram_polling_retry_base_delay: float = 5.0   # seconds (doubles each retry, capped below)
+    telegram_polling_retry_max_delay: float = 300.0  # seconds (hard ceiling for backoff)
+
     # Markdown: база знаний для демо-чата на лендинге (B2B о продукте). Не путать с salon.yaml для TG.
     landing_demo_knowledge_file: str = "docs/knowledge_bases/LANDING_B2B_DEMO.md"
     # Контакт команды в TG для демо-чата (постобработка «**Telegram** на странице» → markdown-ссылка)
