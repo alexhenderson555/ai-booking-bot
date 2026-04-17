@@ -180,3 +180,133 @@ class TestExecuteToolCall:
             )
         data = json.loads(result)
         assert "error" in data
+
+
+@pytest.mark.asyncio
+class TestCreateBookingTwoPhase:
+    """Two-phase booking: preview without side effects, then actual book on confirmed=true."""
+
+    async def test_preview_does_not_book(self, mock_cfg: MagicMock) -> None:
+        """Calling create_booking with confirmed=false returns a summary and does NOT book."""
+        book_mock = AsyncMock(return_value=999)
+        with (
+            patch("bot.services.ai_tools.get_config", return_value=mock_cfg),
+            patch(
+                "bot.services.schedule_service.get_available_slots",
+                new_callable=AsyncMock,
+                return_value=["10:00", "14:00", "15:00"],
+            ),
+            patch("bot.services.booking_service.book_appointment", book_mock),
+        ):
+            result = await _execute_tool_call(
+                "create_booking",
+                {
+                    "service_id": "haircut_std",
+                    "master_id": "master_anna",
+                    "date": "2026-04-20",
+                    "time": "14:00",
+                },
+                123,
+            )
+        data = json.loads(result)
+        assert data["status"] == "confirmation_required"
+        assert data["summary"]["service"] == "Стрижка женская"
+        assert data["summary"]["master"] == "Анна"
+        assert data["summary"]["price"] == 2500
+        assert data["summary"]["time"] == "14:00"
+        book_mock.assert_not_called()
+
+    async def test_confirm_true_actually_books(self, mock_cfg: MagicMock) -> None:
+        book_mock = AsyncMock(return_value=42)
+        with (
+            patch("bot.services.ai_tools.get_config", return_value=mock_cfg),
+            patch("bot.services.booking_service.book_appointment", book_mock),
+        ):
+            result = await _execute_tool_call(
+                "create_booking",
+                {
+                    "service_id": "haircut_std",
+                    "master_id": "master_anna",
+                    "date": "2026-04-20",
+                    "time": "14:00",
+                    "confirmed": True,
+                },
+                123,
+            )
+        data = json.loads(result)
+        assert data["success"] is True
+        assert data["booking_id"] == 42
+        book_mock.assert_awaited_once()
+
+    async def test_preview_rejects_unavailable_slot(self, mock_cfg: MagicMock) -> None:
+        """If the slot is already gone, preview returns slot_unavailable — LLM should re-propose."""
+        book_mock = AsyncMock()
+        with (
+            patch("bot.services.ai_tools.get_config", return_value=mock_cfg),
+            patch(
+                "bot.services.schedule_service.get_available_slots",
+                new_callable=AsyncMock,
+                return_value=["10:00", "11:00"],  # 14:00 not in list
+            ),
+            patch("bot.services.booking_service.book_appointment", book_mock),
+        ):
+            result = await _execute_tool_call(
+                "create_booking",
+                {
+                    "service_id": "haircut_std",
+                    "master_id": "master_anna",
+                    "date": "2026-04-20",
+                    "time": "14:00",
+                },
+                123,
+            )
+        data = json.loads(result)
+        assert data["status"] == "slot_unavailable"
+        assert data["available_slots"] == ["10:00", "11:00"]
+        book_mock.assert_not_called()
+
+    async def test_preview_rejects_unknown_service(self, mock_cfg: MagicMock) -> None:
+        with patch("bot.services.ai_tools.get_config", return_value=mock_cfg):
+            result = await _execute_tool_call(
+                "create_booking",
+                {
+                    "service_id": "bogus",
+                    "master_id": "master_anna",
+                    "date": "2026-04-20",
+                    "time": "14:00",
+                },
+                123,
+            )
+        data = json.loads(result)
+        assert "error" in data
+
+    async def test_preview_rejects_bad_date_format(self, mock_cfg: MagicMock) -> None:
+        book_mock = AsyncMock()
+        with (
+            patch("bot.services.ai_tools.get_config", return_value=mock_cfg),
+            patch("bot.services.booking_service.book_appointment", book_mock),
+        ):
+            result = await _execute_tool_call(
+                "create_booking",
+                {
+                    "service_id": "haircut_std",
+                    "master_id": "master_anna",
+                    "date": "20.04.2026",  # wrong format
+                    "time": "14:00",
+                },
+                123,
+            )
+        data = json.loads(result)
+        assert "error" in data
+        book_mock.assert_not_called()
+
+    async def test_create_booking_has_confirmed_param(self) -> None:
+        """Tool definition must expose the 'confirmed' parameter to the LLM."""
+        for t in TOOL_DEFINITIONS:
+            if t["function"]["name"] == "create_booking":
+                props = t["function"]["parameters"]["properties"]
+                assert "confirmed" in props
+                assert props["confirmed"]["type"] == "boolean"
+                break
+        else:
+            pytest.fail("create_booking not found")

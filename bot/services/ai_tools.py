@@ -53,7 +53,12 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "create_booking",
-            "description": "Create a confirmed booking for the user. Only call after confirming service, master, date, time, and phone with the user.",
+            "description": (
+                "Two-phase booking. Call ONCE with confirmed=false to get a summary — "
+                "show it to the user and ask them to confirm. Only after the user replies "
+                "affirmatively (e.g. 'да', 'подтверждаю'), call again with EXACTLY the same "
+                "parameters plus confirmed=true to actually create the booking."
+            ),
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -63,6 +68,14 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "time": {"type": "string", "description": "Booking start time HH:MM"},
                     "client_phone": {"type": "string", "description": "Client phone number for confirmation"},
                     "client_name": {"type": "string", "description": "Client display name"},
+                    "confirmed": {
+                        "type": "boolean",
+                        "description": (
+                            "Set to true ONLY after the user has explicitly confirmed the "
+                            "summary shown to them. Default false — in which case the tool "
+                            "returns a preview summary without booking."
+                        ),
+                    },
                 },
                 "required": ["service_id", "master_id", "date", "time"],
             },
@@ -193,6 +206,68 @@ async def _execute_tool_call(name: str, args: dict[str, Any], telegram_id: int) 
 
         elif name == "create_booking":
             from bot.services.booking_service import book_appointment
+            from bot.services.schedule_service import get_available_slots
+
+            service = cfg.get_service_by_id(args["service_id"])
+            if not service:
+                return json.dumps(
+                    {"error": f"Unknown service_id '{args['service_id']}'"},
+                    ensure_ascii=False,
+                )
+            master = cfg.get_master_by_id(args["master_id"])
+            if not master:
+                return json.dumps(
+                    {"error": f"Unknown master_id '{args['master_id']}'"},
+                    ensure_ascii=False,
+                )
+
+            confirmed = bool(args.get("confirmed", False))
+            if not confirmed:
+                # Two-phase commit: verify slot is still free and return a
+                # preview summary for the LLM to show to the user. No booking
+                # happens on this call.
+                try:
+                    target_date = date.fromisoformat(args["date"])
+                except ValueError:
+                    return json.dumps(
+                        {"error": f"Invalid date '{args['date']}', expected YYYY-MM-DD"},
+                        ensure_ascii=False,
+                    )
+                free_slots = await get_available_slots(
+                    args["master_id"], target_date, service.duration_min
+                )
+                if args["time"] not in free_slots:
+                    return json.dumps(
+                        {
+                            "status": "slot_unavailable",
+                            "message": (
+                                "Выбранное время уже занято. Покажи клиенту ближайшие "
+                                "свободные слоты и предложи выбрать другое."
+                            ),
+                            "available_slots": free_slots[:6],
+                        },
+                        ensure_ascii=False,
+                    )
+                return json.dumps(
+                    {
+                        "status": "confirmation_required",
+                        "summary": {
+                            "service": service.name,
+                            "master": master.name,
+                            "date": args["date"],
+                            "time": args["time"],
+                            "duration_min": service.duration_min,
+                            "price": service.price,
+                        },
+                        "next_step": (
+                            "Покажи клиенту сводку и спроси подтверждение. Только после "
+                            "явного «да/подтверждаю» вызови create_booking ещё раз с теми "
+                            "же параметрами и confirmed=true."
+                        ),
+                    },
+                    ensure_ascii=False,
+                )
+
             booking_id = await book_appointment(
                 telegram_id=telegram_id,
                 service_id=args["service_id"],
@@ -202,17 +277,15 @@ async def _execute_tool_call(name: str, args: dict[str, Any], telegram_id: int) 
                 phone=args.get("client_phone"),
                 first_name=args.get("client_name"),
             )
-            service = cfg.get_service_by_id(args["service_id"])
-            master = cfg.get_master_by_id(args["master_id"])
             return json.dumps({
                 "success": True,
                 "booking_id": booking_id,
-                "service": service.name if service else args["service_id"],
-                "master": master.name if master else args["master_id"],
+                "service": service.name,
+                "master": master.name,
                 "date": args["date"],
                 "time": args["time"],
-                "duration_min": service.duration_min if service else 0,
-                "price": service.price if service else 0,
+                "duration_min": service.duration_min,
+                "price": service.price,
             }, ensure_ascii=False)
 
         elif name == "get_my_bookings":
