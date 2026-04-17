@@ -116,14 +116,35 @@ async def init_db(db_path: str | Path | None = None) -> aiosqlite.Connection:
     path = Path(db_path) if db_path else _resolve_db_path()
     path.parent.mkdir(parents=True, exist_ok=True)
 
-    _db = await aiosqlite.connect(str(path))
-    _db.row_factory = aiosqlite.Row
-    await _db.executescript(_SCHEMA)
-    await _migrate_client_channel_columns(_db)
-    await _migrate_bookings_extensions(_db)
-    await _configure_slot_index(_db)
-    await _db.commit()
+    conn = await aiosqlite.connect(str(path))
+    conn.row_factory = aiosqlite.Row
+    try:
+        await conn.executescript(_SCHEMA)
+        await _run_migrations(conn)
+    except Exception:
+        await conn.close()
+        raise
+    _db = conn
     return _db
+
+
+async def _run_migrations(db: aiosqlite.Connection) -> None:
+    """Run all incremental migrations atomically.
+
+    A failure part-way through (e.g. disk full, corrupted row, schema mismatch)
+    leaves the database exactly as it was before ``init_db`` was called,
+    instead of in a half-migrated state that requires manual recovery.
+    """
+    await db.execute("BEGIN")
+    try:
+        await _migrate_client_channel_columns(db)
+        await _migrate_bookings_extensions(db)
+        await _configure_slot_index(db)
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        logger.exception("Schema migration failed — database rolled back")
+        raise
 
 
 async def _migrate_bookings_extensions(db: aiosqlite.Connection) -> None:
