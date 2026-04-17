@@ -21,6 +21,8 @@ from bot.utils.anthropic_compat import (
     anthropic_messages_base_url,
     openai_messages_to_anthropic,
     openai_tool_definitions_to_anthropic,
+    with_cached_system,
+    with_trailing_cache_control,
 )
 from bot.utils.config_loader import get_config
 
@@ -97,6 +99,30 @@ def _get_anthropic_client() -> Any:
             base_url=anthropic_messages_base_url(settings.openai_base_url),
         )
     return _anthropic_client
+
+
+def _log_anthropic_cache_usage(resp: Any) -> None:
+    """Emit one DEBUG line per turn with cache write/hit tokens.
+
+    Silent when the SDK/proxy doesn't populate cache fields (older SDKs, non-
+    Anthropic proxies). We read via getattr to stay compatible with mock
+    objects and proxy responses that omit usage details.
+    """
+    usage = getattr(resp, "usage", None)
+    if usage is None:
+        return
+    created = getattr(usage, "cache_creation_input_tokens", 0) or 0
+    read = getattr(usage, "cache_read_input_tokens", 0) or 0
+    input_tokens = getattr(usage, "input_tokens", 0) or 0
+    if not (created or read):
+        return
+    logger.debug(
+        "Anthropic cache: input=%d write=%d read=%d (hit_ratio=%.2f)",
+        input_tokens,
+        created,
+        read,
+        (read / (read + created)) if (read + created) else 0.0,
+    )
 
 
 _groq_auto_lock = asyncio.Lock()
@@ -455,20 +481,26 @@ async def _chat_with_anthropic(
     last_keyboard: InlineKeyboardMarkup | None = None
     tool_context: dict[str, Any] = {}
     client = _get_anthropic_client()
-    anthropic_tools = openai_tool_definitions_to_anthropic(TOOL_DEFINITIONS)
+    # Mark the tool list as cacheable once per conversation; the breakpoint
+    # covers the (much larger) system prompt implicitly when both are stable.
+    anthropic_tools = with_trailing_cache_control(
+        openai_tool_definitions_to_anthropic(TOOL_DEFINITIONS)
+    )
 
     try:
         model = await effective_openai_model()
         for _ in range(MAX_TOOL_ROUNDS):
             sys_txt, anth_msgs = openai_messages_to_anthropic(messages)
+            system_blocks = with_cached_system(sys_txt)
             resp = await client.messages.create(
                 model=model,
                 max_tokens=768,
-                system=sys_txt,
+                system=system_blocks,
                 messages=anth_msgs,
                 tools=anthropic_tools,
                 temperature=0.35,
             )
+            _log_anthropic_cache_usage(resp)
 
             text_parts: list[str] = []
             tool_calls_oai: list[dict[str, Any]] = []

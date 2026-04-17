@@ -93,3 +93,41 @@ def openai_tool_definitions_to_anthropic(defs: list[dict[str, Any]]) -> list[dic
             }
         )
     return out
+
+
+# ── Prompt-caching helpers (Anthropic) ────────────────────────────────────────
+# Anthropic supports marking stable prefix blocks with ``cache_control``; the
+# provider then reuses previously computed KV-cache for those blocks on the
+# next request. For a tool-calling agent with a big system prompt + tool list,
+# the two things that stay fixed across turns are (a) the system prompt and
+# (b) the tool definitions. Marking only the LAST tool is enough — the cache
+# breakpoint applies to everything up to and including that block.
+
+
+def with_cached_system(system_text: str) -> list[dict[str, Any]]:
+    """Wrap a system prompt string as Anthropic system-block list with cache_control.
+
+    Returns ``[]`` for empty/whitespace input so callers can pass it through
+    without the SDK complaining about an empty block.
+    """
+    if not system_text or not system_text.strip():
+        return []
+    return [
+        {
+            "type": "text",
+            "text": system_text,
+            "cache_control": {"type": "ephemeral"},
+        }
+    ]
+
+
+def with_trailing_cache_control(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return a copy of ``tools`` with ``cache_control`` on the last entry.
+
+    Leaves the input list untouched. If ``tools`` is empty, returns ``[]``.
+    """
+    if not tools:
+        return []
+    out = [dict(t) for t in tools]
+    out[-1] = {**out[-1], "cache_control": {"type": "ephemeral"}}
+    return out
