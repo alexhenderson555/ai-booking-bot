@@ -55,3 +55,13 @@ def init_minimal_config(minimal_salon_path):
     yield minimal_salon_path
     cl._config = None  # noqa: SLF001
     cl._config_path = None  # noqa: SLF001
+
+
+@pytest.fixture(autouse=True)
+def _reset_slot_cache():
+    """Slot cache is a module-level dict — prevent leakage between tests."""
+    from bot.services import slot_cache
+
+    slot_cache.clear_all()
+    yield
+    slot_cache.clear_all()

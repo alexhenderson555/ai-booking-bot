@@ -10,6 +10,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Optional
 
 from bot.models.database import get_bookings_for_date
+from bot.services import slot_cache
 from bot.utils.booking_notes import parse_requested_units
 from bot.utils.config_loader import get_config, MasterConfig
 from bot.utils.timezone import now_tz, today_tz
@@ -58,6 +59,35 @@ async def get_available_slots(
 ) -> list[str]:
     """Return a list of available start-times (HH:MM) for the given master,
     date, and service duration.
+
+    Results are cached in-process for a short TTL — callers in the booking
+    flow hit this function several times with identical args within seconds.
+    Mutations (book/cancel/reschedule) invalidate via ``slot_cache.invalidate``.
+    """
+
+    async def _compute() -> list[str]:
+        return await _compute_available_slots(
+            master_id, target_date, duration_min, service_id, requested_units
+        )
+
+    return await slot_cache.get_or_compute(
+        master_id,
+        target_date.isoformat(),
+        duration_min,
+        service_id,
+        requested_units,
+        _compute,
+    )
+
+
+async def _compute_available_slots(
+    master_id: str,
+    target_date: date,
+    duration_min: int,
+    service_id: str | None,
+    requested_units: int,
+) -> list[str]:
+    """Uncached slot computation.
 
     Algorithm:
         1. Get master's working range for that day.

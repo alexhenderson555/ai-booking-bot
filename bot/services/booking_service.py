@@ -19,6 +19,7 @@ from bot.models.database import (
     upsert_client,
 )
 from bot.services.schedule_service import get_available_slots, get_available_dates
+from bot.services.slot_cache import invalidate as invalidate_slot_cache
 from bot.services.gcal_service import create_event as gcal_create_event, delete_event as gcal_delete_event, is_enabled as gcal_enabled
 from bot.utils.booking_notes import parse_requested_units
 from bot.utils.config_loader import get_config
@@ -84,6 +85,8 @@ async def book_appointment(
     except BookingConflictError as exc:
         raise SlotUnavailableError("Selected slot is no longer available") from exc
 
+    invalidate_slot_cache(master_id, booking_date)
+
     if gcal_enabled():
         try:
             start_dt = datetime.strptime(f"{booking_date} {booking_time}", "%Y-%m-%d %H:%M")
@@ -123,7 +126,10 @@ async def cancel_client_booking(booking_id: int) -> bool:
         except Exception:
             logger.exception("Failed to delete Google Calendar event for booking #%d", booking_id)
 
-    return await cancel_booking(booking_id)
+    cancelled = await cancel_booking(booking_id)
+    if cancelled and booking:
+        invalidate_slot_cache(booking["master_id"], booking["booking_date"])
+    return cancelled
 
 
 async def get_upcoming_bookings(telegram_id: int) -> list[dict]:
@@ -163,6 +169,10 @@ async def reschedule_client_booking(
         raise SlotUnavailableError("Selected slot is no longer available") from exc
     if not updated:
         return False
+
+    # Invalidate both the old and new master/date buckets.
+    invalidate_slot_cache(booking["master_id"], booking["booking_date"])
+    invalidate_slot_cache(booking["master_id"], booking_date)
 
     if gcal_enabled():
         # Best effort sync: recreate event with the new datetime.
