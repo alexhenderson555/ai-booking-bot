@@ -12,6 +12,14 @@ from aiogram.types import InlineKeyboardMarkup
 from openai import AsyncOpenAI
 
 from bot.services import ai_errors
+from bot.services.ai_heuristics import (
+    SMALLTALK_GREETING as _SMALLTALK_GREETING,
+    SMALLTALK_THANKS as _SMALLTALK_THANKS,
+    history_suggests_booking_context as _history_suggests_booking_context,
+    looks_like_generic_bot_intro as _looks_like_generic_bot_intro,
+    message_looks_like_booking_followup as _message_looks_like_booking_followup,
+    message_looks_like_booking_short_reply as _message_looks_like_booking_short_reply,  # noqa: F401
+)
 from bot.services.chat_history import ChatHistoryStore
 from bot.services.ai_intent import Intent, _detect_intent_keywords, _is_services_list_question, ai_enabled
 from bot.services.ai_prompts import build_system_prompt
@@ -235,89 +243,8 @@ def _parse_tool_arguments(raw: str | None) -> dict[str, Any] | None:
     return out
 
 
-def _history_suggests_booking_context(history: list[dict]) -> bool:
-    """В истории уже шёл сценарий записи / выбора даты (чтобы не подставлять общее приветствие)."""
-    triggers = (
-        "дат",
-        "запис",
-        "врем",
-        "слот",
-        "мастер",
-        "специалист",
-        "стрижк",
-        "окраш",
-        "маникюр",
-        "услуг",
-        "руб",
-        "минут",
-        "выбер",
-        "номер",
-        "вариант",
-    )
-    for msg in reversed(history[-12:]):
-        if msg.get("role") == "assistant" and msg.get("tool_calls"):
-            return True
-        if msg.get("role") != "assistant":
-            continue
-        content = msg.get("content") or ""
-        if isinstance(content, str) and any(t in content.lower() for t in triggers):
-            return True
-    return False
-
-
-def _message_looks_like_booking_short_reply(text: str) -> bool:
-    """Короткий ответ вроде «завтра» в ответ на вопрос про дату."""
-    t = text.lower().strip().rstrip("!.?…")
-    if t in (
-        "завтра",
-        "сегодня",
-        "послезавтра",
-        "вчера",
-        "да",
-        "нет",
-    ):
-        return True
-    if re.fullmatch(r"\d{1,2}[./]\d{1,2}(\.\d{2,4})?", t):
-        return True
-    if re.fullmatch(
-        r"(понедельник|вторник|сред[ау]|четверг|пятниц[ау]|суббот[ау]|воскресень[ея])\b\.?",
-        t,
-    ):
-        return True
-    return False
-
-
-def _message_looks_like_booking_followup(text: str) -> bool:
-    """Ответ пользователя в ходе записи: «завтра», «мужская завтра», «1», дата и т.п."""
-    if _message_looks_like_booking_short_reply(text):
-        return True
-    t = text.lower().strip()
-    if not t or len(t) > 120:
-        return False
-    if re.search(r"\d{1,2}[./]\d{1,2}", t):
-        return True
-    date_bits = ("завтра", "сегодня", "послезавтра", "после завтра")
-    service_bits = (
-        "мужск",
-        "женск",
-        "стрижк",
-        "окраш",
-        "маникюр",
-        "классик",
-    )
-    if any(d in t for d in date_bits) and any(s in t for s in service_bits):
-        return True
-    if any(d in t for d in date_bits) and len(t) <= 40:
-        return True
-    if t in ("1", "2"):
-        return True
-    if any(t.startswith(p) for p in ("первый", "первая", "первую", "второй", "вторая", "вторую")):
-        return True
-    return False
-
-
 def _booking_flow_error_reply(message: str, history: list[dict]) -> str | None:
-    """Если сорвался LLM посреди записи — не показывать шаблон «Здравствуйте, я бот…»."""
+    """Soft reply when the LLM fails mid-booking; avoids the generic greeting."""
     if not _history_suggests_booking_context(history):
         return None
     if not _message_looks_like_booking_followup(message):
@@ -327,32 +254,6 @@ def _booking_flow_error_reply(message: str, history: list[dict]) -> str | None:
         "Напишите одним сообщением, например: «мужская, завтра» или только дату «завтра», "
         "либо нажмите «Записаться» в меню."
     )
-
-
-def _looks_like_generic_bot_intro(reply: str) -> bool:
-    """Типичный fallback-приветствие — не показывать посреди сценария записи."""
-    r = (reply or "").lower()
-    if "здравствуйте" in r and "я бот" in r:
-        return True
-    if "добро пожаловать" in r and ("меню" in r or "кнопк" in r):
-        return True
-    if "я виртуальный администратор" in r:
-        return True
-    if "hello" in r and "i am" in r and "bot" in r:
-        return True
-    if len(r) < 250 and ("кнопки меню" in r or "что вас интересует" in r):
-        return True
-    return False
-
-
-_SMALLTALK_GREETING = re.compile(
-    r"^(привет|здравствуй(те)?|добрый\s+(день|вечер|утро)|дд|хай|hi|hello|hey|ку)\b[!\s?.…]*$",
-    re.IGNORECASE,
-)
-_SMALLTALK_THANKS = re.compile(
-    r"^(спасибо|благодарю|мерси|ок[\s!?.…]*|окей|понял(а)?|понятно|ага|угу|ладно|хорошо|thanks|thx)\s*!?$",
-    re.IGNORECASE,
-)
 
 
 def _services_list_reply() -> str:
