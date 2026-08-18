@@ -13,6 +13,7 @@ services:
   bot:
     build: .
     restart: unless-stopped
+    init: true
     depends_on:
       redis:
         condition: service_healthy
