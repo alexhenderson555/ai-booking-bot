@@ -1,20 +1,18 @@
-# 🤖 AI Booking Bot for Small Businesses
+# Zapiis · Online booking
 
-An AI-powered Telegram bot for **appointment-based businesses**: salons, clinics, studios, consultants, service shops — anyone who books time with staff and needs online scheduling. Built with Python, aiogram 3, and any OpenAI-compatible AI provider (OpenRouter, Groq, Google Gemini, OpenAI, Ollama — or no AI at all for testing).
+A client asks for a service in chat. The assistant identifies what they need, checks availability against the schedule and asks for confirmation. Staff can change services and prices through configuration.
 
-![Python](https://img.shields.io/badge/Python-3.12-blue)
-![aiogram](https://img.shields.io/badge/aiogram-3.x-green)
-![AI](https://img.shields.io/badge/AI-Multi--Provider-orange)
-![License](https://img.shields.io/badge/License-MIT-yellow)
+[Try a simulated booking](https://zapiis.ru/#demo-chat) · [Estimate scheduling costs](https://zapiis.ru/audit/) · [Interactive case study](https://alexeyfeskov.cv/#work/zapiis) · [Tests](tests/)
 
-## Структура README (что делает, плюсы, установка, траблшутинг)
+<img src="https://alexeyfeskov.cv/images/shots/zapiis-01-hero.webp" width="820" alt="Zapiis appointment booking and service selection">
 
-| Раздел | Где читать |
-|--------|------------|
-| **Что делает продукт** | Блок **«Возможности продукта»** и **«Features»** ниже |
-| **Преимущества** | Там же + один YAML-конфиг, Telegram/VK/MAX, white-label, панель и аналитика |
-| **Установка** | **Quick Start**, Docker, `tools/setup_demo.py`, раздел **«Продукт, продажи, развёртывание»** |
-| **Траблшутинг** | Раздел **«Траблшутинг»** перед лицензией + `docs/CONTEXT_RESET_GUIDE.md`, `docs/PROJECT_HANDBOOK.md` |
+## Explore the implementation
+
+- [Bot logic](bot/) handles the conversation and scheduling rules.
+- [Configuration](config/) defines the business, staff, services and prices.
+- [Documentation](docs/) covers setup, integrations and operation.
+
+The web demo uses a sample schedule. It does not create appointments. For a local Telegram bot, follow **Quick Start** below with your own bot token.
 
 ## 🇷🇺 Возможности продукта (кратко)
 
@@ -80,7 +78,7 @@ An AI-powered Telegram bot for **appointment-based businesses**: salons, clinics
 ### 1. Clone and install
 
 ```bash
-git clone <URL-вашего-форка-или-репозитория>
+git clone https://github.com/alexhenderson555/ai-booking-bot.git
 cd ai-booking-bot
 python -m venv venv
 source venv/bin/activate  # or venv\Scripts\activate on Windows
@@ -489,12 +487,9 @@ To deploy for a new client:
 
 **Average setup time: 1-2 hours per client**
 
-## 📊 Cost
+## Operating costs
 
-- **AI API**: **$0** with OpenRouter free tier / Groq / Gemini / Ollama, or ~$2-5/month with OpenAI
-- **Hosting**: $5-10/month on any VPS (or free on home server with Ollama)
-- **Telegram API**: Free
-- **Google Calendar API**: Free (within quota)
+Budget for hosting, model requests and any paid integrations. Usage depends on message volume and provider pricing.
 
 ## Траблшутинг
 
